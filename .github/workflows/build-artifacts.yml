@@ -448,18 +448,15 @@ jobs:
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
       # Signed with the Developer ID and notarized, so that Gatekeeper opens what was
-      # downloaded. A build that is given no certificate (a pull request from a fork, or one
-      # Dependabot opened) stays unsigned and says so; a release without one fails.
+      # downloaded. A build that is given no certificate stays unsigned and says so: the
+      # repository has none yet, and a pull request from a fork never gets one. A certificate
+      # that does not work stops the build.
       - name: Can this build sign?
         id: signing
         env:
           CERTIFICATE: ${{ secrets.MACOS_SIGNING_CERTIFICATE_BASE64 }}
-          RELEASE: ${{ inputs.release_profile }}
         run: |
           if [ -n "$CERTIFICATE" ]; then echo "on=true" >> "$GITHUB_OUTPUT"
-          elif [ "$RELEASE" = true ]; then
-            echo "::error::A release has to be signed, and there is no signing certificate."
-            exit 1
           else echo "::warning::No signing certificate: this build is not signed."; fi
 
       - uses: ./.github/actions/macos-signing
