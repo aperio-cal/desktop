@@ -111,7 +111,7 @@ pub(crate) fn dist(args: &[String]) -> Result<String, String> {
     progress.step("checking that every bundled plugin is staged");
     println!(
         "{}",
-        super::stage_plugins(&["--release".into(), "--check".into()])?
+        super::plugins::stage(&["--release".into(), "--check".into()])?
     );
     progress.step("checking that the binary carries the frontend");
     println!(

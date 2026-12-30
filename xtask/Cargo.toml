@@ -1,6 +1,5 @@
 [package]
-# Not `xtask`, as the core's: this one starts that, and in one target folder for both
-# the two would be one program.
+# Not `xtask`, as the core's: in one target folder for both the two would be one program.
 name = "desktop-xtask"
 version.workspace = true
 edition.workspace = true
@@ -13,11 +12,14 @@ publish = false
 
 [dependencies]
 serde_json.workspace = true
+# `pack-plugins` writes the archives with what the installer reads them with.
+plugin-core.workspace = true
 # `dist --zip` packs the portable folder.
 zip.workspace = true
 
 [dev-dependencies]
 marker-text.workspace = true
+tempfile = "3"
 
 [lints]
 workspace = true

@@ -1,0 +1,24 @@
+[package]
+name = "adapter-webdav-cdylib"
+description = "Aperio's desktop — WebDAV, as a library it loads."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+crate-type = ["cdylib"]
+# Nothing here but exports.
+test = false
+doctest = false
+
+[dependencies]
+plugin-sdk.workspace = true
+adapter-webdav-plugin.workspace = true
+
+[lints]
+workspace = true

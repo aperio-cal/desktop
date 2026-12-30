@@ -150,7 +150,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          # The plugins are built in the core's workspace, the app in its own.
+          # The core's rules for the interface are built in its workspace, the rest here.
           workspaces: |
             core
             .
@@ -168,8 +168,8 @@ jobs:
 
       # `tauri build` with bundle.active = false produces just the raw
       # release binary, in target/. The beforeBuildCommand runs
-      # `cargo xtask stage-plugins --release --build`: the core builds
-      # exactly the plugin cdylibs and copies each beside that binary, into
+      # `cargo xtask stage-plugins --release --build`, which builds exactly
+      # the adapters of `plugins/` and copies each beside that binary, into
       # target/release/plugins/bundled/<id>/.
       # Names and presence only — a credential must never reach a build log, so
       # nothing here prints a value or even a length. The mobile workflows carry
@@ -294,7 +294,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          # The plugins are built in the core's workspace, the app in its own.
+          # The core's rules for the interface are built in its workspace, the rest here.
           workspaces: |
             core
             .
@@ -323,8 +323,7 @@ jobs:
       # Build aperio and every plugin cdylib for both arches, and stage each
       # arch's plugins beside its binary: the app with `cargo build -p aperio`,
       # the plugins with `stage-plugins --build`, as tauri's beforeBuildCommand
-      # does. Not `--workspace`, which also built the phone's binding and the
-      # WebAssembly door per arch, neither of which a Mac artifact carries.
+      # does.
       # Names and presence only — a credential must never reach a build log, so
       # nothing here prints a value or even a length. The mobile workflows carry
       # the identical step; this one exists because a CALLED workflow has its

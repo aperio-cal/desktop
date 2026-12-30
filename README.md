@@ -55,6 +55,16 @@ git submodule update --remote core
 Then run the checks, and commit the new pointer. A rule that both apps need belongs in the
 core: change it there first, then move the pointer here.
 
+## The adapters
+
+What Aperio connects to (CalDAV, Exchange, Google and so on) are its adapters, each with a
+repository of its own under <https://github.com/aperio-cal>. `Cargo.toml` names each with a
+tag. For a newer one, change its tag, run `cargo update -p adapter-<name>-plugin` and then the
+checks. It is built with the core that lies in `core`, whichever one it uses for itself.
+
+`plugins/` has a shell of a few lines for each, which makes it a library the app loads. To
+leave an adapter out, remove its folder there and its line in `Cargo.toml`.
+
 ## Licence
 
 MIT or Apache-2.0, as you like.
