@@ -2,8 +2,8 @@
 //!
 //! An adapter comes from a repository of its own as a Rust library. What makes it loadable is a
 //! shell of a few lines in `plugins/<name>/`, which writes the exports the loader looks for: it
-//! is a crate of its own, as the app itself could hold the exports of one adapter only. Which
-//! adapters there are is written nowhere else.
+//! is a crate of its own, as the app itself could hold the exports of one adapter only. The app
+//! ships those that have a shell; a test holds them to what `Cargo.toml` names.
 //!
 //! They are staged after the build and not by a build script. One of those runs while cargo
 //! still compiles the shells, and would find a library missing, or yesterday's.
@@ -375,6 +375,24 @@ mod tests {
         }
         let err = shipped(&told(&folder, &["adapter-x-plugin"])).unwrap_err();
         assert!(err.contains("connect to nothing"), "{err}");
+    }
+
+    /// One that `Cargo.toml` names and no shell is around would be missing from the app without a
+    /// word.
+    #[test]
+    fn every_adapter_named_has_a_shell() {
+        let named: BTreeSet<_> = include_str!("../../Cargo.toml")
+            .lines()
+            .filter_map(|line| line.split_once("-plugin = { git"))
+            .map(|(adapter, _)| adapter.trim_start_matches("adapter-").to_string())
+            .collect();
+        let shells = concat!(env!("CARGO_MANIFEST_DIR"), "/../plugins");
+        let shells: BTreeSet<_> = fs::read_dir(shells)
+            .unwrap()
+            .map(|it| it.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert_eq!(named, shells);
+        assert!(!named.is_empty());
     }
 
     #[test]

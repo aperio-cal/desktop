@@ -152,6 +152,11 @@ mod tests {
                 !["aperio", "desktop-xtask", "adapter-checks", "marker-text"].contains(name)
             })
             .collect();
+        // An adapter that uses one more crate of the core would bring it along a second time.
+        let twice = lock.split("[[package]]").find(|package| {
+            package.contains("source = \"git+") && !package.contains("name = \"adapter-")
+        });
+        assert_eq!(twice, None, "a crate of the core is named under `[patch]`");
         assert!(ours.contains(&"cal-core"), "{ours:?}");
         assert!(ours.contains(&"adapter-caldav"), "{ours:?}");
         for name in ours {

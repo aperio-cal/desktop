@@ -147,6 +147,8 @@ mod tests {
         let loaded = manager.all();
         assert_eq!(loaded.len(), folders(&staged).len());
         for plugin in &loaded {
+            // Staging copies a library and a manifest, and the library may be an older one.
+            adapter_checks::is_what_it_says(plugin);
             // The exports are the shell's: one that forgets the sign-in builds and loads.
             adapter_checks::exports_what_it_says(plugin);
         }

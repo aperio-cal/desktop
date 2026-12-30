@@ -14,7 +14,6 @@ Thumbs.db
 
 # What a portable Aperio keeps beside its binary.
 /data/
-/plugins/user/
 
 # Real client ids and secrets for local builds belong into core/, which ignores them.
 # Should they end up here, they stay here as well.

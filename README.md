@@ -38,6 +38,7 @@ npm run tauri dev
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
+cargo xtask stage-plugins --build
 cargo test --workspace
 npx tsc --noEmit
 npm run lint
@@ -62,8 +63,10 @@ repository of its own under <https://github.com/aperio-cal>. `Cargo.toml` names 
 tag. For a newer one, change its tag, run `cargo update -p adapter-<name>-plugin` and then the
 checks. It is built with the core that lies in `core`, whichever one it uses for itself.
 
-`plugins/` has a shell of a few lines for each, which makes it a library the app loads. To
-leave an adapter out, remove its folder there and its line in `Cargo.toml`.
+`plugins/` has a shell of a few lines for each, which makes it a library the app loads. The
+tests load what `cargo xtask stage-plugins --build` put beside the app, so run it before them.
+To leave an adapter out, remove its folder there and its lines in `Cargo.toml`: the one with
+its tag and those under `[profile.release.package…]`.
 
 ## Licence
 
