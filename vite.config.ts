@@ -12,9 +12,9 @@ export default defineConfig({
   resolve: {
     alias: {
       // The core's: the texts of the app, and what both apps share.
-      '@aperio/locales': fileURLToPath(new URL('../locales', import.meta.url)),
+      '@aperio/locales': fileURLToPath(new URL('./core/locales', import.meta.url)),
       '@aperio/shared': fileURLToPath(
-        new URL('../shared/index.ts', import.meta.url),
+        new URL('./core/shared/index.ts', import.meta.url),
       ),
     },
   },
@@ -27,7 +27,7 @@ export default defineConfig({
     host: host || false,
     // The core lies beside this folder. What is imported from there is served anyway; the
     // WebAssembly is fetched, which Vite refuses outside of what stands here.
-    fs: { allow: ['.', '../crates/cal-core-wasm/pkg', '../locales', '../shared'] },
+    fs: { allow: ['.', './core/crates/cal-core-wasm/pkg', './core/locales', './core/shared'] },
     hmr: host
       ? {
           protocol: 'ws',

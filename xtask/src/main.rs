@@ -12,7 +12,7 @@ mod dist;
 mod ui_embedded;
 
 /// Where the core is, seen from the desktop's folder.
-const CORE: &str = "..";
+const CORE: &str = "core";
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();

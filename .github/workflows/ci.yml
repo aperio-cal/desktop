@@ -1,0 +1,187 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+# Cancel superseded runs on the same ref, but let main finish: those builds feed the
+# artifact history.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+  # Line tables keep a panic's backtrace readable.
+  CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
+  CARGO_PROFILE_TEST_DEBUG: "line-tables-only"
+
+
+jobs:
+  # What changed, so that the steps of a job are skipped on a commit that cannot change what
+  # it says. The steps are gated, not the jobs: each still reports its check.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.filter.outputs.rust }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            rust:
+              - 'src-tauri/**'
+              - 'xtask/**'
+              - 'locales/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - '.cargo/**'
+              - 'packaging/**'
+              - '.github/actions/**'
+              # The core it is built on, and the plugins the artifacts carry: one pointer.
+              - 'core'
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/build-artifacts.yml'
+            frontend:
+              - 'src/**'
+              - 'locales/**'
+              - 'index.html'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'tsconfig*.json'
+              # What the interface's own tests read of the shell.
+              - 'src-tauri/tauri.conf.json'
+              - 'src-tauri/tests/fixtures/**'
+              - 'vite.config.ts'
+              - 'vitest.config.ts'
+              - '.eslintrc.cjs'
+              - 'core'
+              - '.github/workflows/ci.yml'
+
+  rust:
+    name: Rust (${{ matrix.os }})
+    needs: changes
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: ./core/.github/actions/apt-packages
+        if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        with:
+          packages: >-
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev
+            libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: needs.changes.outputs.rust == 'true'
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        if: needs.changes.outputs.rust == 'true'
+        with:
+          cache-on-failure: true
+
+      # A version nobody chose would be built otherwise, and committed nowhere.
+      - name: The lock file is complete
+        if: needs.changes.outputs.rust == 'true'
+        shell: bash
+        run: cargo metadata --locked --format-version 1 > /dev/null
+
+      - name: rustfmt
+        if: needs.changes.outputs.rust == 'true'
+        run: cargo fmt --all -- --check
+
+      - name: clippy
+        if: needs.changes.outputs.rust == 'true'
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: cargo test
+        if: needs.changes.outputs.rust == 'true'
+        run: cargo test --workspace
+
+      # Beside the core's own check: what only the desktop brings in is in its lock file.
+      - name: Time zones come from cal-zone alone
+        if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        run: bash core/scripts/check-zones.sh cal-zone
+
+  frontend:
+    name: Frontend
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        if: needs.changes.outputs.frontend == 'true'
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+
+      # Alone, without the core's own packages: what is shared finds the ones it asks for here.
+      - name: npm ci
+        if: needs.changes.outputs.frontend == 'true'
+        run: npm ci
+
+      - uses: ./core/.github/actions/core-wasm
+        if: needs.changes.outputs.frontend == 'true'
+
+      - name: TypeScript check
+        if: needs.changes.outputs.frontend == 'true'
+        run: npx tsc --noEmit
+
+      - name: ESLint
+        if: needs.changes.outputs.frontend == 'true'
+        run: npm run lint
+
+      - name: Vitest
+        if: needs.changes.outputs.frontend == 'true'
+        run: npx vitest run
+
+      - name: Vitest in other device zones
+        if: needs.changes.outputs.frontend == 'true'
+        run: node core/scripts/vitest-in-zones.mjs
+
+  # The folder a person unpacks and starts, per system, on every commit and not just on a
+  # tagged release: Linux x64, Windows x64, Windows ARM64, macOS universal. Only once the
+  # checks above are green, as it is the heaviest part.
+  artifacts:
+    name: Build artifacts
+    needs: [changes, rust, frontend]
+    if: >-
+      ${{ !cancelled()
+      && needs.rust.result == 'success'
+      && needs.frontend.result == 'success'
+      && (needs.changes.outputs.rust == 'true' || needs.changes.outputs.frontend == 'true') }}
+    uses: ./.github/workflows/build-artifacts.yml
+    # A called workflow has its own secret scope and inherits nothing (see its `secrets:`).
+    secrets:
+      APERIO_OAUTH_WEBEX_CLIENT_ID: ${{ secrets.APERIO_OAUTH_WEBEX_CLIENT_ID }}
+      APERIO_OAUTH_WEBEX_CLIENT_SECRET: ${{ secrets.APERIO_OAUTH_WEBEX_CLIENT_SECRET }}
+      APERIO_OAUTH_GOOGLE_CLIENT_ID: ${{ secrets.APERIO_OAUTH_GOOGLE_CLIENT_ID }}
+      APERIO_OAUTH_GOOGLE_CLIENT_SECRET: ${{ secrets.APERIO_OAUTH_GOOGLE_CLIENT_SECRET }}
+      APERIO_OAUTH_MICROSOFT_CLIENT_ID: ${{ secrets.APERIO_OAUTH_MICROSOFT_CLIENT_ID }}
+      APERIO_STATICFORMS_API_KEY: ${{ secrets.APERIO_STATICFORMS_API_KEY }}
+      MACOS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.MACOS_SIGNING_CERTIFICATE_BASE64 }}
+      MACOS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD }}
+      MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+      MACOS_NOTARY_KEY_P8_BASE64: ${{ secrets.MACOS_NOTARY_KEY_P8_BASE64 }}
+      MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+      MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}

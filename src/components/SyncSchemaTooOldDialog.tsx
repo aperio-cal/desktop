@@ -5,7 +5,7 @@ import { say, type Message } from '@aperio/shared';
 import { FocusableNote } from '../a11y/FocusableNote';
 import { Modal } from './Modal';
 
-const RELEASES_URL = 'https://github.com/Timtam/Aperio/releases';
+const RELEASES_URL = 'https://github.com/aperio-cal/desktop/releases';
 
 /**
  * The notice that this device needs a newer Aperio before it syncs again (DESIGN.md

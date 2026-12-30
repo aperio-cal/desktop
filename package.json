@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:wasm": "wasm-pack build ../crates/cal-core-wasm --target web --out-dir pkg",
+    "build:wasm": "wasm-pack build core/crates/cal-core-wasm --target web --out-dir pkg",
     "dev": "npm run build:wasm && vite",
     "build": "npm run build:wasm && tsc --noEmit && vite build",
     "preview": "vite preview",

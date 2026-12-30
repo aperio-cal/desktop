@@ -1,0 +1,60 @@
+name: Set up macOS signing
+description: >-
+  Imports a Developer ID Application certificate into a keychain of this job and lays down
+  the App Store Connect key for notarytool. Later steps find MAC_SIGN_IDENTITY, NOTARY_KEY,
+  NOTARY_KEY_ID and NOTARY_ISSUER in their environment.
+
+inputs:
+  certificate-base64:
+    description: The Developer ID Application certificate with its key (.p12), as base64.
+    required: true
+  certificate-password:
+    description: The password of the .p12.
+    required: true
+  signing-identity:
+    description: 'The identity, e.g. "Developer ID Application: Name (TEAMID)".'
+    required: true
+  notary-key-base64:
+    description: The App Store Connect API key (.p8), as base64.
+    required: true
+  notary-key-id:
+    description: The id of that key.
+    required: true
+  notary-issuer-id:
+    description: The issuer id of the team.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CERTIFICATE: ${{ inputs.certificate-base64 }}
+        PASSWORD: ${{ inputs.certificate-password }}
+        IDENTITY: ${{ inputs.signing-identity }}
+        KEY: ${{ inputs.notary-key-base64 }}
+        KEY_ID: ${{ inputs.notary-key-id }}
+        ISSUER: ${{ inputs.notary-issuer-id }}
+      run: |
+        set -euo pipefail
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        lock="$(uuidgen)"
+        echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+        echo "$KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+        security create-keychain -p "$lock" "$keychain"
+        # Notarizing can take a while: the keychain stays open for the whole job.
+        security set-keychain-settings -lut 21600 "$keychain"
+        security unlock-keychain -p "$lock" "$keychain"
+        security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$PASSWORD" \
+          -T /usr/bin/codesign -T /usr/bin/security
+        rm -f "$RUNNER_TEMP/certificate.p12"
+        # codesign may use the key without asking anybody.
+        security set-key-partition-list -S apple-tool:,apple: -k "$lock" "$keychain" > /dev/null
+        security list-keychains -d user -s "$keychain" \
+          $(security list-keychains -d user | sed -e 's/"//g')
+        {
+          echo "MAC_SIGN_IDENTITY=$IDENTITY"
+          echo "NOTARY_KEY=$RUNNER_TEMP/notary.p8"
+          echo "NOTARY_KEY_ID=$KEY_ID"
+          echo "NOTARY_ISSUER=$ISSUER"
+        } >> "$GITHUB_ENV"

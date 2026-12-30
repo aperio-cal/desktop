@@ -8,12 +8,12 @@ export default defineConfig({
   resolve: {
     alias: {
       // Mirror vite.config.ts so the shared translations resolve under test.
-      '@aperio/locales': fileURLToPath(new URL('../locales', import.meta.url)),
+      '@aperio/locales': fileURLToPath(new URL('./core/locales', import.meta.url)),
       // What the core answers, for the tests of both apps.
-      '@aperio/shared/testing': fileURLToPath(new URL('../shared/testing', import.meta.url)),
+      '@aperio/shared/testing': fileURLToPath(new URL('./core/shared/testing', import.meta.url)),
       // Mirror vite.config.ts so the shared frontend domain resolves under test.
       '@aperio/shared': fileURLToPath(
-        new URL('../shared/index.ts', import.meta.url),
+        new URL('./core/shared/index.ts', import.meta.url),
       ),
     },
     // The tests' helpers in `shared/` ask for these.

@@ -15,7 +15,7 @@ module.exports = {
   },
   settings: { react: { version: '18.3' } },
   plugins: ['@typescript-eslint', 'react-refresh'],
-  ignorePatterns: ['dist', 'node_modules', 'src-tauri', 'target'],
+  ignorePatterns: ['dist', 'node_modules', 'core', 'src-tauri', 'target'],
   rules: {
     'react-refresh/only-export-components': [
       'warn',

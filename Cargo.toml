@@ -1,7 +1,9 @@
 # The desktop's own workspace: the Tauri app and what its build needs. The core
-# (`../crates`) is a workspace of its own; its crates come in by their paths and
+# (`core/crates`) is a workspace of its own; its crates come in by their paths and
 # bring their versions, lints and dependencies from there.
 [workspace]
+# The core is a workspace of its own.
+exclude = ["core"]
 resolver = "2"
 members = ["src-tauri", "xtask"]
 
@@ -11,7 +13,7 @@ edition = "2021"
 rust-version = "1.90"
 authors = ["Aperio Contributors"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/Timtam/Aperio"
+repository = "https://github.com/aperio-cal/desktop"
 
 # As in the core's workspace, which says why.
 [workspace.lints.clippy]
@@ -23,14 +25,14 @@ type_complexity = "allow"
 
 [workspace.dependencies]
 # The core
-aperio-host = { path = "../crates/aperio-host" }
-aperio-locales = { path = "../locales" }
-cal-core = { path = "../crates/cal-core" }
-host-core = { path = "../crates/host-core" }
-marker-text = { path = "../crates/marker-text" }
-plugin-core = { path = "../crates/plugin-core" }
-sync-core = { path = "../crates/sync-core" }
-sync-engine = { path = "../crates/sync-engine" }
+aperio-host = { path = "core/crates/aperio-host" }
+aperio-locales = { path = "core/locales" }
+cal-core = { path = "core/crates/cal-core" }
+host-core = { path = "core/crates/host-core" }
+marker-text = { path = "core/crates/marker-text" }
+plugin-core = { path = "core/crates/plugin-core" }
+sync-core = { path = "core/crates/sync-core" }
+sync-engine = { path = "core/crates/sync-engine" }
 
 # As the core has them (see its Cargo.toml for the features of tokio)
 tokio = { version = "1", features = [
