@@ -213,7 +213,7 @@ fn build(plugins: &[Plugin], asked: &Asked, root: &Path) -> Result<(), String> {
 fn build_args(plugins: &[Plugin], asked: &Asked) -> Vec<String> {
     let mut args = vec!["build".to_string()];
     args.extend(asked.release.then(|| "--release".to_string()));
-    for triple in &asked.target {
+    if let Some(triple) = &asked.target {
         args.extend(["--target".to_string(), triple.clone()]);
     }
     for plugin in plugins {
