@@ -18,11 +18,13 @@ const h = vi.hoisted(() => ({ form: null as unknown, choice: (_: unknown): unkno
 const invokeMock = vi.hoisted(() =>
   vi.fn(async (command: string, taken: unknown) => {
     switch (command) {
-      case 'list_adapter_kinds':
-        return [
-          { kind: 'webdav', name: 'WebDAV', offered: true, implicit: false, can_sync: true },
-          { kind: 'google', name: 'Google', offered: true, implicit: false, can_sync: false },
-        ];
+      case 'new_sync_places':
+        return {
+          kinds: [{ adapter_kind: 'webdav', name: 'WebDAV' }],
+          others: [
+            { key: 'dialogs.settings.sync.placesByAccount', slots: { names: 'Dropbox' } },
+          ],
+        };
       case 'account_form':
         return h.form;
       case 'choose_sync_place':
@@ -62,10 +64,11 @@ afterEach(() => {
 });
 
 describe('SyncTargetSchemaForm', () => {
-  it('offers only what can hold a dataset', async () => {
+  it('offers what a form can describe, and says how to come to the rest', async () => {
     await show();
     const kinds = screen.getAllByRole('option').map((it) => it.textContent);
     expect(kinds).toEqual(['WebDAV']);
+    screen.getByText(/^Dropbox: Dafür meldest du dich bei einem Konto an\./);
   });
 
   it('joins nothing where the question is left', async () => {
