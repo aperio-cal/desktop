@@ -165,7 +165,7 @@ mod tests {
             let packed = plugin_core::pack_archive(&folder, &archive).expect("packed");
             let shown = plugin_core::inspect_archive(&archive).expect("shown before installing");
             assert_eq!(shown.id, packed.id);
-            let installed = plugin_core::install_archive(&archive, &work.path().join("user"))
+            let installed = plugin_core::install_archive(&archive, work.path().join("user"))
                 .expect("installed");
             manager
                 .load_from_dir(&installed.plugin_dir)
