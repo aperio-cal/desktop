@@ -147,7 +147,10 @@ mod tests {
             .filter(|package| !package.contains("source = \"registry"))
             .filter_map(|package| package.split('"').nth(1))
             .filter(|name| !name.ends_with("-cdylib"))
-            .filter(|name| !["aperio", "desktop-xtask"].contains(name))
+            // The app itself, and what only builds or tests it.
+            .filter(|name| {
+                !["aperio", "desktop-xtask", "adapter-checks", "marker-text"].contains(name)
+            })
             .collect();
         assert!(ours.contains(&"cal-core"), "{ours:?}");
         assert!(ours.contains(&"adapter-caldav"), "{ours:?}");
