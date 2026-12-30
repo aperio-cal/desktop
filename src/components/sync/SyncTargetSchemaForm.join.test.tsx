@@ -68,7 +68,7 @@ describe('SyncTargetSchemaForm', () => {
     await show();
     const kinds = screen.getAllByRole('option').map((it) => it.textContent);
     expect(kinds).toEqual(['WebDAV']);
-    screen.getByText(/^Dropbox: Dafür meldest du dich bei einem Konto an\./);
+    screen.getByText(/^Dropbox: Dafür brauchst du erst ein Konto\./);
   });
 
   it('joins nothing where the question is left', async () => {
