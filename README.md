@@ -7,7 +7,7 @@ for the phone are built on; it is here as the submodule `core/`.
 
 - Website and guides: <https://aperiocal.app>
 - The core, its documentation and the issues of all of Aperio:
-  <https://github.com/Timtam/aperio>
+  <https://github.com/aperio-cal/aperio>
 - The app for iOS and Android: <https://github.com/aperio-cal/mobile>
 
 ## Build it
