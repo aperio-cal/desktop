@@ -111,7 +111,7 @@ pub(crate) fn dist(args: &[String]) -> Result<String, String> {
     progress.step("checking that every bundled plugin is staged");
     println!(
         "{}",
-        super::stage_plugins(&["--release".into(), "--check".into()])?
+        super::plugins::stage(&["--release".into(), "--check".into()])?
     );
     progress.step("checking that the binary carries the frontend");
     println!(
@@ -132,7 +132,7 @@ pub(crate) fn dist(args: &[String]) -> Result<String, String> {
     let out = out.unwrap_or_else(|| root.join("dist-stage"));
     let stage = out.join(&name);
     progress.step(&format!("assembling {}", stage.display()));
-    assemble(&binary, &release_dir.join("plugins"), &stage)?;
+    assemble(&binary, &release_dir.join("plugins/bundled"), &stage)?;
     let mut result = format!("assembled {}", stage.display());
 
     if zip {
@@ -297,11 +297,13 @@ fn names_with_values(text: &str) -> Vec<String> {
 /// The portable layout: the binary and `plugins/` side by side in `stage`,
 /// which is replaced if it exists. The host finds its plugins at
 /// `current_exe().parent()/plugins/bundled`, so the folder runs as it is.
-fn assemble(binary: &Path, plugins: &Path, stage: &Path) -> Result<(), String> {
-    if !plugins.is_dir() {
+/// `bundled` is what is staged; the archives `pack-plugins` puts beside it stay
+/// where they are.
+fn assemble(binary: &Path, bundled: &Path, stage: &Path) -> Result<(), String> {
+    if !bundled.is_dir() {
         return Err(format!(
             "{} does not exist; stage the plugins first",
-            plugins.display()
+            bundled.display()
         ));
     }
     if stage.exists() {
@@ -311,7 +313,7 @@ fn assemble(binary: &Path, plugins: &Path, stage: &Path) -> Result<(), String> {
     let file_name = binary.file_name().ok_or("the binary has no file name")?;
     fs::copy(binary, stage.join(file_name))
         .map_err(|e| format!("copying {}: {e}", binary.display()))?;
-    copy_dir(plugins, &stage.join("plugins"))
+    copy_dir(bundled, &stage.join("plugins/bundled"))
 }
 
 fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
@@ -431,6 +433,9 @@ mod tests {
             .join("com.aperio.test");
         fs::create_dir_all(&plugin).unwrap();
         fs::write(plugin.join("plugin.json"), "{}").unwrap();
+        let packed = release.join("plugins").join("packaged");
+        fs::create_dir_all(&packed).unwrap();
+        fs::write(packed.join("com.aperio.test.aperio"), "an archive").unwrap();
         let binary = release.join("aperio.exe");
         fs::write(&binary, "binary").unwrap();
         let out = dir.join("out");
@@ -439,7 +444,7 @@ mod tests {
         fs::create_dir_all(&stage).unwrap();
         fs::write(stage.join("stale.txt"), "old").unwrap();
 
-        assemble(&binary, &release.join("plugins"), &stage).unwrap();
+        assemble(&binary, &release.join("plugins/bundled"), &stage).unwrap();
         assert!(stage.join("aperio.exe").is_file());
         assert!(stage
             .join("plugins/bundled/com.aperio.test/plugin.json")

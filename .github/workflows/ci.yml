@@ -39,6 +39,7 @@ jobs:
           filters: |
             rust:
               - 'src-tauri/**'
+              - 'plugins/**'
               - 'xtask/**'
               - 'locales/**'
               - 'Cargo.toml'
@@ -46,7 +47,7 @@ jobs:
               - '.cargo/**'
               - 'packaging/**'
               - '.github/actions/**'
-              # The core it is built on, and the plugins the artifacts carry: one pointer.
+              # The core it is built on.
               - 'core'
               - '.github/workflows/ci.yml'
               - '.github/workflows/build-artifacts.yml'
@@ -109,6 +110,11 @@ jobs:
       - name: clippy
         if: needs.changes.outputs.rust == 'true'
         run: cargo clippy --workspace --all-targets -- -D warnings
+
+      # Before the tests, which load what lies there as the app does.
+      - name: The adapters, built and staged
+        if: needs.changes.outputs.rust == 'true'
+        run: cargo xtask stage-plugins --build
 
       - name: cargo test
         if: needs.changes.outputs.rust == 'true'

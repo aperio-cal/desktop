@@ -150,7 +150,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          # The plugins are built in the core's workspace, the app in its own.
+          # The core's rules for the interface are built in its workspace, the rest here.
           workspaces: |
             core
             .
@@ -168,8 +168,8 @@ jobs:
 
       # `tauri build` with bundle.active = false produces just the raw
       # release binary, in target/. The beforeBuildCommand runs
-      # `cargo xtask stage-plugins --release --build`: the core builds
-      # exactly the plugin cdylibs and copies each beside that binary, into
+      # `cargo xtask stage-plugins --release --build`, which builds exactly
+      # the adapters of `plugins/` and copies each beside that binary, into
       # target/release/plugins/bundled/<id>/.
       # Names and presence only — a credential must never reach a build log, so
       # nothing here prints a value or even a length. The mobile workflows carry
@@ -253,8 +253,8 @@ jobs:
   # A universal artefact needs a fat binary AND fat copies of
   # every plugin cdylib. tauri's `--target universal-apple-
   # darwin` only lipo's the app binary, not the 12 separate
-  # plugin crates — so we build the whole workspace for each
-  # arch and lipo the binary plus every plugin ourselves.
+  # plugin crates — so we build the app and every plugin for
+  # each arch and lipo them ourselves.
   build-macos:
     name: Build (macos-universal)
     # Same profile override as the native `build` job — this is the
@@ -267,6 +267,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      # Signed with the Developer ID and notarized, so that Gatekeeper opens what was
+      # downloaded. A build that is given none of the six stays unsigned and says so: the
+      # repository has no certificate yet, and a pull request from a fork never gets one. Some
+      # of them without the others are a mistake, and a certificate that does not work stops
+      # the build as well.
+      - name: Can this build sign?
+        id: signing
+        env:
+          MACOS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.MACOS_SIGNING_CERTIFICATE_BASE64 }}
+          MACOS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          MACOS_NOTARY_KEY_P8_BASE64: ${{ secrets.MACOS_NOTARY_KEY_P8_BASE64 }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          there=""; missing=""
+          for it in MACOS_SIGNING_CERTIFICATE_BASE64 MACOS_SIGNING_CERTIFICATE_PASSWORD \
+            MACOS_SIGNING_IDENTITY MACOS_NOTARY_KEY_P8_BASE64 \
+            MACOS_NOTARY_KEY_ID MACOS_NOTARY_ISSUER_ID; do
+            if [ -n "${!it}" ]; then there="$there $it"; else missing="$missing $it"; fi
+          done
+          if [ -z "$missing" ]; then echo "on=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$there" ]; then echo "::warning::No signing certificate: this build is not signed."
+          else echo "::error::This build cannot be signed without:$missing"; exit 1; fi
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -294,7 +319,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          # The plugins are built in the core's workspace, the app in its own.
+          # The core's rules for the interface are built in its workspace, the rest here.
           workspaces: |
             core
             .
@@ -323,8 +348,7 @@ jobs:
       # Build aperio and every plugin cdylib for both arches, and stage each
       # arch's plugins beside its binary: the app with `cargo build -p aperio`,
       # the plugins with `stage-plugins --build`, as tauri's beforeBuildCommand
-      # does. Not `--workspace`, which also built the phone's binding and the
-      # WebAssembly door per arch, neither of which a Mac artifact carries.
+      # does.
       # Names and presence only — a credential must never reach a build log, so
       # nothing here prints a value or even a length. The mobile workflows carry
       # the identical step; this one exists because a CALLED workflow has its
@@ -343,7 +367,7 @@ jobs:
             if [ -n "${!v:-}" ]; then echo "$v: present"; else echo "$v: MISSING"; fi
           done
 
-      - name: Build workspace for both macOS arches
+      - name: Build the app and its adapters for both macOS arches
         env:
           # Same reason as the mobile workflows: `builtin-oauth`'s build.rs bakes
           # these at RUST compile time via `option_env!`, so the cargo step's own
@@ -447,21 +471,6 @@ jobs:
           esac
 
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
-
-      # Signed with the Developer ID and notarized, so that Gatekeeper opens what was
-      # downloaded. A build that is given no certificate (a pull request from a fork, or one
-      # Dependabot opened) stays unsigned and says so; a release without one fails.
-      - name: Can this build sign?
-        id: signing
-        env:
-          CERTIFICATE: ${{ secrets.MACOS_SIGNING_CERTIFICATE_BASE64 }}
-          RELEASE: ${{ inputs.release_profile }}
-        run: |
-          if [ -n "$CERTIFICATE" ]; then echo "on=true" >> "$GITHUB_OUTPUT"
-          elif [ "$RELEASE" = true ]; then
-            echo "::error::A release has to be signed, and there is no signing certificate."
-            exit 1
-          else echo "::warning::No signing certificate: this build is not signed."; fi
 
       - uses: ./.github/actions/macos-signing
         if: steps.signing.outputs.on == 'true'

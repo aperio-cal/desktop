@@ -5,7 +5,7 @@
 # The core is a workspace of its own.
 exclude = ["core"]
 resolver = "2"
-members = ["src-tauri", "xtask"]
+members = ["plugins/*", "src-tauri", "xtask"]
 
 [workspace.package]
 version = "0.3.0"
@@ -24,13 +24,30 @@ too_many_arguments = "allow"
 type_complexity = "allow"
 
 [workspace.dependencies]
+# The adapters, each from a repository of its own. A newer one comes with a newer tag. What the
+# app ships are the shells in `plugins/`, one for each.
+adapter-caldav-plugin = { git = "https://github.com/aperio-cal/caldav", tag = "v0.3.0" }
+adapter-dropbox-plugin = { git = "https://github.com/aperio-cal/dropbox", tag = "v0.3.0" }
+adapter-ews-plugin = { git = "https://github.com/aperio-cal/ews", tag = "v0.3.0" }
+adapter-ftp-plugin = { git = "https://github.com/aperio-cal/ftp", tag = "v0.3.0" }
+adapter-google-plugin = { git = "https://github.com/aperio-cal/google", tag = "v0.3.0" }
+adapter-ical-plugin = { git = "https://github.com/aperio-cal/ical", tag = "v0.3.0" }
+adapter-microsoft-graph-plugin = { git = "https://github.com/aperio-cal/microsoft-graph", tag = "v0.3.0" }
+adapter-sftp-plugin = { git = "https://github.com/aperio-cal/sftp", tag = "v0.3.0" }
+adapter-todoist-plugin = { git = "https://github.com/aperio-cal/todoist", tag = "v0.3.0" }
+adapter-vikunja-plugin = { git = "https://github.com/aperio-cal/vikunja", tag = "v0.3.0" }
+adapter-webdav-plugin = { git = "https://github.com/aperio-cal/webdav", tag = "v0.3.0" }
+adapter-webex-plugin = { git = "https://github.com/aperio-cal/webex", tag = "v0.3.0" }
+
 # The core
+adapter-checks = { path = "core/crates/adapter-checks" }
 aperio-host = { path = "core/crates/aperio-host" }
 aperio-locales = { path = "core/locales" }
 cal-core = { path = "core/crates/cal-core" }
 host-core = { path = "core/crates/host-core" }
 marker-text = { path = "core/crates/marker-text" }
 plugin-core = { path = "core/crates/plugin-core" }
+plugin-sdk = { path = "core/crates/plugin-sdk" }
 sync-core = { path = "core/crates/sync-core" }
 sync-engine = { path = "core/crates/sync-engine" }
 
@@ -56,6 +73,20 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
+# An adapter names the core's crates by the core's repository. Here they are those of `core`,
+# so that the app and its adapters are built with one core, and no crate of it is here twice.
+[patch."https://github.com/Timtam/aperio"]
+cal-core = { path = "core/crates/cal-core" }
+ical-mapping = { path = "core/crates/ical-mapping" }
+microsoft-patterns = { path = "core/crates/microsoft-patterns" }
+microsoft-zones = { path = "core/crates/microsoft-zones" }
+oauth-loopback = { path = "core/crates/oauth-loopback" }
+plugin-sdk = { path = "core/crates/plugin-sdk" }
+rrule = { path = "core/crates/rrule" }
+series-steps = { path = "core/crates/series-steps" }
+sync-core = { path = "core/crates/sync-core" }
+vc-core = { path = "core/crates/vc-core" }
+
 [profile.release]
 codegen-units = 1
 lto = true
@@ -63,16 +94,63 @@ strip = true
 opt-level = 3
 panic = "abort"
 
-# The plugins are the core's and built there. What this workspace links is the
-# core and the libraries under it. Libraries are built for size, as in the core
-# (its Cargo.toml has the measurements). Cargo counts the core's crates among
-# them here, as only this workspace's members are not, so each is named: their
-# hot paths, such as the occurrences of a series, stay built for speed.
+# Libraries are built for size, as in the core (its Cargo.toml has the
+# measurements). Cargo counts the core's crates and the adapters among them
+# here, as only this workspace's members are not, so each is named: their hot
+# paths, such as the occurrences of a series, stay built for speed.
 [profile.release.package."*"]
 opt-level = "z"
+[profile.release.package.adapter-caldav]
+opt-level = 3
+[profile.release.package.adapter-caldav-plugin]
+opt-level = 3
 [profile.release.package.adapter-device-calendar]
 opt-level = 3
+[profile.release.package.adapter-dropbox]
+opt-level = 3
+[profile.release.package.adapter-dropbox-plugin]
+opt-level = 3
+[profile.release.package.adapter-ews]
+opt-level = 3
+[profile.release.package.adapter-ews-plugin]
+opt-level = 3
+[profile.release.package.adapter-ftp]
+opt-level = 3
+[profile.release.package.adapter-ftp-plugin]
+opt-level = 3
+[profile.release.package.adapter-google]
+opt-level = 3
+[profile.release.package.adapter-google-plugin]
+opt-level = 3
+[profile.release.package.adapter-ical]
+opt-level = 3
+[profile.release.package.adapter-ical-plugin]
+opt-level = 3
 [profile.release.package.adapter-local]
+opt-level = 3
+[profile.release.package.adapter-microsoft-graph]
+opt-level = 3
+[profile.release.package.adapter-microsoft-graph-plugin]
+opt-level = 3
+[profile.release.package.adapter-sftp]
+opt-level = 3
+[profile.release.package.adapter-sftp-plugin]
+opt-level = 3
+[profile.release.package.adapter-todoist]
+opt-level = 3
+[profile.release.package.adapter-todoist-plugin]
+opt-level = 3
+[profile.release.package.adapter-vikunja]
+opt-level = 3
+[profile.release.package.adapter-vikunja-plugin]
+opt-level = 3
+[profile.release.package.adapter-webdav]
+opt-level = 3
+[profile.release.package.adapter-webdav-plugin]
+opt-level = 3
+[profile.release.package.adapter-webex]
+opt-level = 3
+[profile.release.package.adapter-webex-plugin]
 opt-level = 3
 [profile.release.package.aperio-db]
 opt-level = 3
@@ -90,11 +168,19 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.ical-mapping]
 opt-level = 3
-[profile.release.package.marker-text]
+[profile.release.package.microsoft-patterns]
+opt-level = 3
+[profile.release.package.microsoft-zones]
+opt-level = 3
+[profile.release.package.oauth-loopback]
 opt-level = 3
 [profile.release.package.plugin-core]
 opt-level = 3
+[profile.release.package.plugin-sdk]
+opt-level = 3
 [profile.release.package.rrule]
+opt-level = 3
+[profile.release.package.series-steps]
 opt-level = 3
 [profile.release.package.sync-core]
 opt-level = 3

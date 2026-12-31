@@ -22,35 +22,12 @@
 //!
 //! ## Dev workflow
 //!
-//! `cargo xtask stage-plugins --build` builds every plugin cdylib (and nothing
-//! else of the workspace), then copies each one, with its `plugin.json`, into
-//! `target/<profile>/plugins/bundled/<id>/`. Without `--build` it copies what
-//! an earlier build left, such as `cargo build --workspace`.
-//!
-//! A subsequent `cargo run -p aperio` scans that directory and loads each
-//! plugin via `libloading`. `cargo tauri dev` and `cargo tauri build` run it
-//! themselves, through `tauri.conf.json`'s `beforeDevCommand` /
-//! `beforeBuildCommand`.
-//!
-//! Running `cargo run -p aperio` without staging leaves the bundled-plugins dir
-//! empty: aperio starts, and every external calendar/sync/vc adapter surfaces
-//! as "plugin missing".
-//!
-//! ### Why staging runs after the build
-//!
-//! The plugin crates and `aperio` have NO cargo-dep edges between them, by
-//! design — adding them would link twelve copies of `#[no_mangle]
-//! aperio_plugin_create` into the host binary and collide. So cargo schedules
-//! them in parallel, and nothing during the build can be sure the cdylibs
-//! exist yet.
-//!
-//! Staging used to live in `aperio`'s own `build.rs`, which meant it ran at
-//! some non-deterministic point in the middle of that and frequently found
-//! nothing. The workaround was to build the app TWICE — the second pass
-//! existing only so `cargo:rerun-if-changed` would fire once the libraries had
-//! landed — and a cdylib still missing was a `cargo:warning` the build
-//! ignored. Copying after the build removes the race instead of racing it, and
-//! a missing cdylib is now an error. See `xtask/src/main.rs`.
+//! `cargo xtask stage-plugins --build` builds the adapters the app ships
+//! (`plugins/`) and copies each, with its `plugin.json`, into
+//! `target/<profile>/plugins/bundled/<id>/`. `npm run tauri dev` and
+//! `npm run tauri build` run it themselves, through `tauri.conf.json`'s
+//! `beforeDevCommand` / `beforeBuildCommand`. Without it that folder is empty:
+//! the app starts, and every account says that its adapter is missing.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -131,11 +108,71 @@ fn bundled_dir() -> Option<PathBuf> {
 mod tests {
     use super::*;
 
-    /// Whether anything is staged there or not. That what is staged loads is
-    /// the core's to prove (`crates/plugin-core/tests/staged.rs`).
     #[test]
     fn bundled_dir_resolves_under_current_exe() {
         let dir = bundled_dir().expect("current_exe should resolve");
         assert!(dir.ends_with("plugins/bundled") || dir.ends_with("plugins\\bundled"));
+    }
+
+    /// What `cargo xtask stage-plugins --build` put beside the profile's binary, somewhere above
+    /// the test's own. Without it `cargo test` passes on a fresh checkout; CI stages first, and
+    /// there an empty place is an error, as a skip reads as green.
+    fn staged() -> Option<PathBuf> {
+        let test = std::env::current_exe().expect("the test's own path");
+        let staged = test
+            .ancestors()
+            .map(|folder| folder.join(BUNDLED_PLUGINS_DIR))
+            .find(|folder| folder.is_dir());
+        if staged.is_none() {
+            assert!(std::env::var_os("CI").is_none(), "nothing is staged");
+            eprintln!("skipping: run `cargo xtask stage-plugins --build` first");
+        }
+        staged
+    }
+
+    fn folders(staged: &Path) -> Vec<PathBuf> {
+        let there = std::fs::read_dir(staged).expect("the staged folder");
+        let folders = there.flatten().map(|it| it.path());
+        folders.filter(|it| it.is_dir()).collect()
+    }
+
+    /// Every adapter the app ships loads, answers for what its manifest speaks of, and gets
+    /// along with the others.
+    #[test]
+    fn what_is_staged_loads_and_gets_along() {
+        let Some(staged) = staged() else { return };
+        let manager = PluginManager::new(cal_core::VERSION);
+        let errors = manager.scan_dir(&staged);
+        assert!(errors.is_empty(), "{errors:?}");
+        let loaded = manager.all();
+        assert_eq!(loaded.len(), folders(&staged).len());
+        for plugin in &loaded {
+            // Staging copies a library and a manifest, and the library may be an older one.
+            adapter_checks::is_what_it_says(plugin);
+            // The exports are the shell's: one that forgets the sign-in builds and loads.
+            adapter_checks::exports_what_it_says(plugin);
+        }
+        let host = host_core::builtin_adapters::builtin_manifests();
+        adapter_checks::together(&manager, host, &["de", "en"]);
+    }
+
+    /// An adapter packed as an archive and installed from it loads as well.
+    #[test]
+    fn what_is_staged_survives_an_archive() {
+        let Some(staged) = staged() else { return };
+        let work = tempfile::tempdir().expect("a folder");
+        let manager = PluginManager::new(cal_core::VERSION);
+        for folder in folders(&staged) {
+            let archive = work.path().join("packed.aperio");
+            let packed = plugin_core::pack_archive(&folder, &archive).expect("packed");
+            let shown = plugin_core::inspect_archive(&archive).expect("shown before installing");
+            assert_eq!(shown.id, packed.id);
+            let installed = plugin_core::install_archive(&archive, work.path().join("user"))
+                .expect("installed");
+            manager
+                .load_from_dir(&installed.plugin_dir)
+                .unwrap_or_else(|e| panic!("{}: {e}", packed.id));
+        }
+        assert!(!manager.is_empty());
     }
 }

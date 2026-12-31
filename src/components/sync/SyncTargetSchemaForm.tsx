@@ -2,14 +2,15 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   askedBetween,
+  hostCall,
   readErrorMessage,
-  type AdapterKindInfo,
+  say,
+  type NewSyncPlaces,
   type SyncPlaceChosen,
 } from '@aperio/shared';
 
 import { useAnnouncer } from '../../a11y/announcerContext';
 import { FocusableNote } from '../../a11y/FocusableNote';
-import { listAdapterKinds } from '../../api/client';
 import { useAccountForm } from '../../state/useAccountForm';
 import { useQuestions } from '../../state/useQuestions';
 import { useSyncActions } from '../../state/useSyncActions';
@@ -34,7 +35,7 @@ export function SyncTargetSchemaForm({
   const actions = useSyncActions();
   const { begin, questionDialog } = useQuestions();
 
-  const [kinds, setKinds] = useState<AdapterKindInfo[]>([]);
+  const [places, setPlaces] = useState<NewSyncPlaces | null>(null);
   const [kind, setKind] = useState('');
   const [deviceName, setDeviceName] = useState('');
   const [passphrase, setPassphrase] = useState('');
@@ -62,15 +63,12 @@ export function SyncTargetSchemaForm({
 
   useEffect(() => {
     let isGone = false;
-    listAdapterKinds(language).then(
-      (all) => {
+    hostCall('new_sync_places', { lang: language }).then(
+      (found) => {
         if (isGone) return;
-        // Also the folder of this device, whose account is always there.
-        const usable = all.filter((it) => it.can_sync && (it.offered || it.implicit));
-        setKinds(usable);
-        setKind((now) =>
-          usable.some((it) => it.kind === now) ? now : (usable[0]?.kind ?? ''),
-        );
+        setPlaces(found);
+        const has = (kind: string) => found.kinds.some((it) => it.adapter_kind === kind);
+        setKind((now) => (has(now) ? now : (found.kinds[0]?.adapter_kind ?? '')));
       },
       (err: unknown) => {
         if (!isGone) showError(readErrorMessage(err, t));
@@ -113,15 +111,18 @@ export function SyncTargetSchemaForm({
         <select
           value={kind}
           onChange={(e) => setKind(e.target.value)}
-          disabled={kinds.length === 0}
+          disabled={!places}
         >
-          {kinds.map((k) => (
-            <option key={k.kind} value={k.kind}>
-              {k.name}
+          {places?.kinds.map((it) => (
+            <option key={it.adapter_kind} value={it.adapter_kind}>
+              {it.name}
             </option>
           ))}
         </select>
       </label>
+      {places?.others && (
+        <FocusableNote className="form__hint">{say(places.others, t, language)}</FocusableNote>
+      )}
 
       {form && <AccountSchemaForm form={form} values={values} onChange={change} />}
 

@@ -70,27 +70,9 @@ host-core.workspace = true
 sync-core.workspace = true
 sync-engine.workspace = true
 plugin-core.workspace = true
-# Zero direct adapter deps left after Iteration 9. Every
-# external service (CalDAV/iCal/EWS/Vikunja/Todoist/Google/
-# Microsoft Graph for calendars; WebDAV/FTP/SFTP/Dropbox/
-# Google Drive/local for sync) is reached exclusively via
-# dlopen-loaded plugins. Plugin-side hooks the host calls:
-#   - normal vtable methods (CalendarAdapterVtable / SyncVtable):
-#     all data-plane traffic.
-#   - `aperio_plugin_interactive_auth` (Iteration 7): OAuth
-#     dances for the 4 OAuth adapters.
-#   - `aperio_plugin_discover` (Iteration 8): EWS Autodiscover.
-#   - `aperio_plugin_probe_host_key` (Iteration 9): SFTP TOFU
-#     first-use trust dialog probe.
-
-# NOTE: the 12 *-plugin crates are NOT listed as deps here.
-# Plugins are loaded via dlopen from `plugins/bundled/` at
-# runtime (DESIGN.md §20.5 + §22.2). Listing them as deps would
-# force the host to link the plugin rlibs, which would collide
-# on `#[no_mangle] aperio_plugin_create` across every plugin.
-# `cargo xtask stage-plugins --build` builds the cdylibs and copies
-# them into `target/<profile>/plugins/bundled/<id>/` so
-# `cargo run -p aperio` can find them at startup.
+# No adapter: the app loads them at run time from `plugins/bundled/`
+# beside its binary, where `cargo xtask stage-plugins --build` puts
+# those of `plugins/`.
 
 # Custom notification-sound playback (§14.4). The notification plugin
 # can only play NAMED system sounds, so we decode + play user-imported
@@ -130,6 +112,8 @@ windows = { version = "0.61", features = [
 tauri-winrt-notification = "0.7"
 
 [dev-dependencies]
+# What the adapters it ships have to be, one by one and together.
+adapter-checks.workspace = true
 tempfile = "3"
 # A test account of its own in the platform store (`secrets.rs`).
 uuid.workspace = true
