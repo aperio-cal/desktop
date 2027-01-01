@@ -59,6 +59,7 @@ pub fn open(
         plugins,
         logs,
         observer: Arc::clone(listeners) as _,
+        licences: include_str!(concat!(env!("OUT_DIR"), "/licences.json")),
     })
     .expect("failed to open local database")
 }

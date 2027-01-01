@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useState } from 'react';
 
+import { useTypeAhead } from '../hooks/useTypeAhead';
+
 /** A visually sub-headed group of selectable items (e.g. one account). */
 export interface SettingsSelectorGroup<T> {
   /** Stable group id (React key). */
@@ -73,7 +75,7 @@ export interface SettingsSelectorDetailProps<T> {
  * reuse the same keyboard-first idiom. Rather than render every entity's full
  * editor inline — which produced dozens of tab stops, none of them announcing
  * WHICH entity a focused control belonged to — this is a single `role="listbox"`
- * (one tab stop, Arrow/Home/End, grouped visually by account) whose options each
+ * (one tab stop, Arrow/Home/End/letters, grouped visually by account) whose options each
  * carry "{account} › {name}, {summary}" as their accessible name, plus a detail
  * region that hosts the editor for ONLY the selected entity and is headed after
  * it. Selection follows focus (aria-activedescendant), so arrowing live-swaps
@@ -152,6 +154,7 @@ export function SettingsSelectorDetail<T>({
     return null;
   }, [groups, selectedId, getItemId]);
 
+  const typeAhead = useTypeAhead();
   const selectAt = (index: number) => {
     if (orderedIds.length === 0) return;
     const clamped = Math.min(orderedIds.length - 1, Math.max(0, index));
@@ -178,8 +181,11 @@ export function SettingsSelectorDetail<T>({
         e.preventDefault();
         selectAt(orderedIds.length - 1);
         return;
-      default:
-        return;
+      default: {
+        const names = groups.flatMap((g) => g.items.map(getItemName));
+        const hit = typeAhead(e, names, cur);
+        if (hit !== null) selectAt(hit);
+      }
     }
   };
 

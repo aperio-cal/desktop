@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { SettingsSelectorDetail } from './SettingsSelectorDetail';
@@ -231,5 +231,29 @@ describe('SettingsSelectorDetail', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     expect(screen.queryByRole('option')).toBeNull();
     expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  /** A letter goes to the next row it begins, round and round; two typed at once belong together. */
+  it('jumps by the letters a name begins with', () => {
+    vi.useFakeTimers();
+    try {
+      renderSelector();
+      const listbox = screen.getByRole('listbox');
+      const chosen = () => screen.getByRole('option', { selected: true }).id;
+      const press = (key: string) => fireEvent.keyDown(listbox, { key });
+      const privat = chosen();
+      press('i');
+      const inbox = chosen();
+      expect(screen.getByRole('button', { name: 'edit Inbox' })).toBeInTheDocument();
+      press('n');
+      expect(chosen()).toBe(inbox);
+      vi.advanceTimersByTime(1000);
+      press('p');
+      expect(chosen()).toBe(privat);
+      press('x');
+      expect(chosen()).toBe(privat);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "adapter-caldav"
-version = "0.3.1"
-source = "git+https://github.com/aperio-cal/caldav?tag=v0.3.1#774d1272d148d383c2d6a6f24a288fb73fdb50cf"
+version = "0.3.2"
+source = "git+https://github.com/aperio-cal/caldav?tag=v0.3.2#091965146c696f77024f3fac738d4f0e02e414fe"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -33,8 +33,8 @@ dependencies = [
 
 [[package]]
 name = "adapter-caldav-plugin"
-version = "0.3.1"
-source = "git+https://github.com/aperio-cal/caldav?tag=v0.3.1#774d1272d148d383c2d6a6f24a288fb73fdb50cf"
+version = "0.3.2"
+source = "git+https://github.com/aperio-cal/caldav?tag=v0.3.2#091965146c696f77024f3fac738d4f0e02e414fe"
 dependencies = [
  "adapter-caldav",
  "chrono",
@@ -108,8 +108,8 @@ dependencies = [
 
 [[package]]
 name = "adapter-ews"
-version = "0.3.2"
-source = "git+https://github.com/aperio-cal/ews?tag=v0.3.2#375709c8ab4294d3dacc8cd0a7a6622bd0327f97"
+version = "0.3.3"
+source = "git+https://github.com/aperio-cal/ews?tag=v0.3.3#5d81943ba2f0bfa073e6e80437edf3d08f5e9ca3"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -142,8 +142,8 @@ dependencies = [
 
 [[package]]
 name = "adapter-ews-plugin"
-version = "0.3.2"
-source = "git+https://github.com/aperio-cal/ews?tag=v0.3.2#375709c8ab4294d3dacc8cd0a7a6622bd0327f97"
+version = "0.3.3"
+source = "git+https://github.com/aperio-cal/ews?tag=v0.3.3#5d81943ba2f0bfa073e6e80437edf3d08f5e9ca3"
 dependencies = [
  "adapter-ews",
  "chrono",
@@ -188,8 +188,8 @@ dependencies = [
 
 [[package]]
 name = "adapter-google"
-version = "0.3.1"
-source = "git+https://github.com/aperio-cal/google?tag=v0.3.1#48918706717a33835da8b0f1c49a7918ff1ebbcf"
+version = "0.3.2"
+source = "git+https://github.com/aperio-cal/google?tag=v0.3.2#48be6b92993d3777959c0490885a1bbef13ed5c2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -219,8 +219,8 @@ dependencies = [
 
 [[package]]
 name = "adapter-google-plugin"
-version = "0.3.1"
-source = "git+https://github.com/aperio-cal/google?tag=v0.3.1#48918706717a33835da8b0f1c49a7918ff1ebbcf"
+version = "0.3.2"
+source = "git+https://github.com/aperio-cal/google?tag=v0.3.2#48be6b92993d3777959c0490885a1bbef13ed5c2"
 dependencies = [
  "adapter-google",
  "base64 0.22.1",
@@ -361,19 +361,19 @@ dependencies = [
 
 [[package]]
 name = "adapter-todoist"
-version = "0.3.1"
-source = "git+https://github.com/aperio-cal/todoist?tag=v0.3.1#edc14b940706a149740bef01ce3a48a01d813728"
+version = "0.3.2"
+source = "git+https://github.com/aperio-cal/todoist?tag=v0.3.2#3d2badfc277b35e1fcfee9bc18d4e6482178ed19"
 dependencies = [
  "async-trait",
  "cal-core",
  "chrono",
+ "ical-mapping",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
  "thiserror 1.0.69",
  "tokio",
  "tracing",
- "url",
  "uuid",
 ]
 
@@ -387,8 +387,8 @@ dependencies = [
 
 [[package]]
 name = "adapter-todoist-plugin"
-version = "0.3.1"
-source = "git+https://github.com/aperio-cal/todoist?tag=v0.3.1#edc14b940706a149740bef01ce3a48a01d813728"
+version = "0.3.2"
+source = "git+https://github.com/aperio-cal/todoist?tag=v0.3.2#3d2badfc277b35e1fcfee9bc18d4e6482178ed19"
 dependencies = [
  "adapter-todoist",
  "plugin-sdk",
@@ -634,6 +634,7 @@ dependencies = [
  "host-core",
  "hostname",
  "keyring",
+ "licence-list",
  "opener",
  "plugin-core",
  "rodio",
@@ -2895,6 +2896,7 @@ dependencies = [
  "cal-core",
  "chrono",
  "dirs 5.0.1",
+ "futures",
  "ical-mapping",
  "plugin-core",
  "regex",
@@ -3714,6 +3716,14 @@ dependencies = [
  "cc",
  "pkg-config",
  "vcpkg",
+]
+
+[[package]]
+name = "licence-list"
+version = "0.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

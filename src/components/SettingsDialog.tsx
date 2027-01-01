@@ -15,6 +15,7 @@ import {
   type SettingsNavValue,
 } from '../state/settingsNavContext';
 
+import { AboutPanel } from './AboutPanel';
 import { AccountsPanel } from './AccountsPanel';
 import { CalendarsPanel } from './CalendarsPanel';
 import { ColorLabelsPanel } from './ColorLabelsPanel';
@@ -65,7 +66,8 @@ export type SettingsTabId =
   | 'sync'
   | 'plugins'
   | 'logs'
-  | 'feedback';
+  | 'feedback'
+  | 'about';
 
 const TAB_ORDER: SettingsTabId[] = [
   'general',
@@ -81,6 +83,7 @@ const TAB_ORDER: SettingsTabId[] = [
   'plugins',
   'logs',
   'feedback',
+  'about',
 ];
 
 export interface SettingsDialogProps {
@@ -144,6 +147,7 @@ export function SettingsDialog({
     plugins: null,
     logs: null,
     feedback: null,
+    about: null,
   });
 
   const focusTab = useCallback(
@@ -243,6 +247,7 @@ export function SettingsDialog({
         plugins: t('dialogs.settings.tabs.plugins'),
         logs: t('dialogs.settings.tabs.logs'),
         feedback: t('dialogs.settings.tabs.feedback'),
+        about: t('dialogs.settings.tabs.about'),
       }) satisfies Record<SettingsTabId, string>,
     [t],
   );
@@ -342,6 +347,7 @@ export function SettingsDialog({
             {activeTab === 'feedback' && (
               <FeedbackPanel initialAttachLogs={feedbackWithLogs} />
             )}
+            {activeTab === 'about' && <AboutPanel />}
           </div>
         </div>
       </SettingsNavContext.Provider>
