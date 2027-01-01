@@ -558,6 +558,17 @@ export const feedbackCheck = (draft: FeedbackDraft) =>
 export const sendFeedback = async (draft: FeedbackDraft) =>
   hostCall('send_feedback', { draft, details: await hostDetails() });
 
+// ── Über Aperio ──
+
+/** This app's version, and what the core says of itself and the libraries of the app. */
+export const about = async () => ({
+  version: await getVersion().catch(() => ''),
+  ...(await hostCall('about')),
+});
+
+/** The licence the library at this place of the list comes with. */
+export const libraryLicence = (at: number) => hostCall('library_licence', { at });
+
 // ── Plugins (§20.10) ──────────────────────────────────────────────
 
 /** Snapshot of every plugin currently loaded into the host's

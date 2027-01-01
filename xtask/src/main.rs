@@ -149,7 +149,14 @@ mod tests {
             .filter(|name| !name.ends_with("-cdylib"))
             // The app itself, and what only builds or tests it.
             .filter(|name| {
-                !["aperio", "desktop-xtask", "adapter-checks", "marker-text"].contains(name)
+                let apart = [
+                    "aperio",
+                    "desktop-xtask",
+                    "licence-list",
+                    "adapter-checks",
+                    "marker-text",
+                ];
+                !apart.contains(name)
             })
             .collect();
         // An adapter that uses one more crate of the core would bring it along a second time.

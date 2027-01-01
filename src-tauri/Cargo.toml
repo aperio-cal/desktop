@@ -24,6 +24,7 @@ path = "src/main.rs"
 custom-protocol = ["tauri/custom-protocol"]
 
 [build-dependencies]
+licence-list.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]

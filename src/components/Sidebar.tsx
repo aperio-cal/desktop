@@ -15,6 +15,7 @@ import { ColorPickerModal } from './ColorPickerModal';
 import { PromptDialog } from './PromptDialog';
 import { showContextMenu, type ContextMenuItemRequest } from '../api/client';
 import type { ColorLabel, TaskList } from '../api/types';
+import { useTypeAhead } from '../hooks/useTypeAhead';
 import { useCalendarStore } from '../state/calendarStoreContext';
 import { colourMenu, colourTaken, OTHER_COLOUR } from '../state/colourMenu';
 import { useDialogState } from '../state/dialogStateContext';
@@ -580,10 +581,7 @@ export function Sidebar({
   );
 
   // ── Keyboard handler on the tree container ───────────────────────
-  // Type-ahead buffer: collected single-character keypresses within
-  // a 700ms window become a prefix search.
-  const typeBuffer = useRef('');
-  const typeTimer = useRef<number | null>(null);
+  const typeAhead = useTypeAhead();
 
   const focusByIndex = useCallback(
     (idx: number) => {
@@ -711,34 +709,12 @@ export function Sidebar({
         }
       }
 
-      // Type-ahead: collect printable single chars (no modifiers
-      // beyond shift), reset on 700ms idle, jump to the next item
-      // whose name starts with the buffer.
-      if (
-        e.key.length === 1 &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        /\S/.test(e.key)
-      ) {
-        typeBuffer.current = (typeBuffer.current + e.key).toLowerCase();
-        if (typeTimer.current !== null) {
-          window.clearTimeout(typeTimer.current);
-        }
-        typeTimer.current = window.setTimeout(() => {
-          typeBuffer.current = '';
-          typeTimer.current = null;
-        }, 700);
-        // Search from the next item, wrapping around. This matches
-        // the "press 'c' twice to skip past the first c-row" pattern
-        // most file managers use.
-        const buf = typeBuffer.current;
-        const ring = [...visible.slice(idx + 1), ...visible.slice(0, idx + 1)];
-        const hit = ring.find((v) =>
-          v.label.toLowerCase().startsWith(buf),
-        );
-        if (hit) setFocusedKey(hit.key);
-      }
+      const hit = typeAhead(
+        e,
+        visible.map((v) => v.label),
+        idx,
+      );
+      if (hit !== null) focusByIndex(hit);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
