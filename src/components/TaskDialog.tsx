@@ -48,6 +48,7 @@ import {
   taskFormChanged,
   taskFormFilled,
   taskFormOf,
+  taskFormReminding,
   taskFormRepeating,
   taskFormShown,
   taskFormWith,
@@ -1594,7 +1595,7 @@ export function TaskDialog({
         <RemindersEditor
           value={form.reminders}
           onChange={(next) => update('reminders', next)}
-          of={{ of: 'task' }}
+          of={taskFormReminding(form, taskLists)}
         />
 
         {/* §14.4 per-task sound override. Edit-only — a new task has no

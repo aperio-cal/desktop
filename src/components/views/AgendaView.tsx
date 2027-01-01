@@ -34,6 +34,7 @@ import { useViewState } from '../../state/viewStateContext';
 import { DayCheckInButton } from '../DayCheckInButton';
 import { useDuplicateEvent } from '../useDuplicateEvent';
 import { PendingGlyph } from '../PendingGlyph';
+import { NotLoaded } from '../NotLoaded';
 
 /**
  * Agenda — flat, chronologically ordered listbox of events with visual
@@ -240,6 +241,7 @@ export function AgendaView() {
         <DayCheckInButton day={localDateKey(range.start)} />
       </header>
 
+      <NotLoaded key={range.start.getTime()} unread={view.unread} />
       {showLoading && (
         <p className="view__loading" aria-hidden="true">
           {t('views.loading')}
@@ -273,7 +275,7 @@ export function AgendaView() {
       >
         {occurrences.length === 0 ? (
           <li role="presentation" className="agenda-list__empty">
-            {t('views.agenda.empty')}
+            {view.unread === null && t('views.agenda.empty')}
           </li>
         ) : (
           renderOccurrences(occurrences, activeIndex, {

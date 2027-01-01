@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { PlacedReminder } from '@aperio/shared';
 
 import type { Calendar } from '../api/types';
+import { DEFAULT_REMINDER_CAPABILITIES } from '@aperio/shared/testing/capabilities';
 import { asks } from '@aperio/shared/testing/removals';
 import { stored } from '@aperio/shared/testing/settingsHost';
 import { CalendarsPanel } from './CalendarsPanel';
@@ -22,7 +23,7 @@ const EXCHANGE = {
   name: 'Exchange',
   read_only: false,
   account_id: 'acc-ews',
-  reminder_capabilities: { after_start: false, before_end: false, one_before_start: true },
+  reminder_capabilities: { ...DEFAULT_REMINDER_CAPABILITIES, only_one: true },
 } as unknown as Calendar;
 
 const defaults = () => stored.calendars['cal-ex'].default_reminders ?? [];

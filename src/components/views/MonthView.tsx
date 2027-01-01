@@ -46,6 +46,7 @@ import { buildAllDayBars } from '../../intl/allDayBars';
 import { useSectionColors } from '../../state/useSections';
 import { useSettings } from '../../state/useSettings';
 import { DayCheckInButton } from '../DayCheckInButton';
+import { NotLoaded } from '../NotLoaded';
 import { useDayLogSummaries } from '../../state/useDayLogSummaries';
 import { useCalendarStore } from '../../state/calendarStoreContext';
 import { useChipContextMenu } from '../../state/useChipContextMenu';
@@ -533,6 +534,7 @@ export function MonthView() {
         <DayCheckInButton day={keyOf(cells[focusIndex] ?? anchor)} />
       </header>
 
+      <NotLoaded key={range.start.getTime()} unread={view.unread} />
       {showLoading && (
         <p className="view__loading" aria-hidden="true">
           {t('views.loading')}

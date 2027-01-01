@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PlacedReminder, ReminderKind, RemindersOf } from '@aperio/shared';
+import { ALL_REMINDERS } from '@aperio/shared/testing/capabilities';
 
 import { RemindersEditor } from './RemindersEditor';
 
@@ -27,7 +28,7 @@ const before = (minutes_before: number, attach = true): PlacedReminder => ({
 
 /** One that keeps what is before the start alone. */
 const PLAIN = { account_id: 'acc-g', read_only: false };
-const KEEPS_ALL = { ...PLAIN, reminder_capabilities: { after_start: true, before_end: true } };
+const KEEPS_ALL = { ...PLAIN, reminder_capabilities: ALL_REMINDERS };
 
 const ofEvent = (
   all_day = false,
@@ -59,7 +60,7 @@ describe('RemindersEditor', () => {
   it('names the kinds of a row, and makes it another', () => {
     show([before(30)]);
     const names = Array.from(field('Typ').options, (option) => option.textContent);
-    expect(names).toEqual(['Vor Beginn', 'Zu Beginn', 'Zu festem Zeitpunkt']);
+    expect(names).toEqual(['Vor Beginn', 'Zu Beginn']);
     expect([field('Anzahl').value, chosen('Einheit')]).toEqual(['30', 'Minuten']);
 
     type('Typ', 'at_start');
@@ -120,7 +121,7 @@ describe('RemindersEditor', () => {
   });
 
   it('sets a fixed moment on the clock of the device', () => {
-    show([before(15)]);
+    show([before(15)], ofEvent(false, KEEPS_ALL));
     type('Typ', 'moment');
     expect(field('Datum und Uhrzeit').value).toMatch(/^\d{4}-\d\d-\d\dT\d\d:00$/);
     type('Datum und Uhrzeit', '2026-12-24T18:30');

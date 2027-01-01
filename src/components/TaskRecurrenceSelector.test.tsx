@@ -110,6 +110,13 @@ describe('the repeat of a task', () => {
     expect(screen.getByLabelText(/^Alle/)).toBeDisabled();
   });
 
+  it('offers nothing on demand where the list keeps none', () => {
+    show(every('weekly'), listThat({ on_demand: false }));
+    expect(screen.getByRole('option', { name: 'Im Backlog auftauchen' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Ab dem Abschluss' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Termin hinzufügen' })).toBeNull();
+  });
+
   it('leaves the focus in the list of days when its last one goes', () => {
     const form = show(taskFormRepeating(newTaskForm('L1'), 'yearly', [listThat()]));
     const add = screen.getByRole('button', { name: 'Termin hinzufügen' });

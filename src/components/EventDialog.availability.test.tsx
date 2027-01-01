@@ -40,7 +40,7 @@ describe('EventDialog → checking availability', () => {
     const check = button('Verfügbarkeit prüfen');
 
     answers.next = () =>
-      Promise.resolve({ said: [ALL_FREE], guests: [{ email: 'kim@example.net', busy: false }] });
+      Promise.resolve({ said: [ALL_FREE], guests: [{ email: 'kim@example.net', state: 'free' }] });
     fireEvent.click(check);
     await screen.findByText(/alle teilnehmer sind zu dieser zeit frei/i);
 
@@ -53,5 +53,18 @@ describe('EventDialog → checking availability', () => {
     );
     expect(screen.queryByText(/alle teilnehmer sind zu dieser zeit frei/i)).toBeNull();
     expect(screen.queryByText(/nichts geändert|provider-busy/i)).toBeNull();
+  });
+
+  it('calls nobody free of whom nothing is known, and says who that is', async () => {
+    await showEditor(anEditor(MEETING, { calendars: [WORK] }));
+    const names = 'kim@example.net';
+    answers.next = () =>
+      Promise.resolve({
+        said: [{ key: 'dialogs.event.availability.unknownOf', slots: { names } }],
+        guests: [{ email: names, state: 'unknown' }],
+      });
+    fireEvent.click(button('Verfügbarkeit prüfen'));
+    await screen.findByText(`Ob frei oder beschäftigt, ist unbekannt: ${names}.`);
+    expect(screen.getByText('Unbekannt').closest('li')).toHaveTextContent(names);
   });
 });

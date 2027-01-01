@@ -10,6 +10,7 @@ import { useDayStepCue } from '../../hooks/useDayStepCue';
 import { useDateWords } from '../../intl/dateWords';
 import { buildAllDayBars } from '../../intl/allDayBars';
 import { DayCheckInButton } from '../DayCheckInButton';
+import { NotLoaded } from '../NotLoaded';
 import { useDayLogSummaries } from '../../state/useDayLogSummaries';
 import { useCalendarStore } from '../../state/calendarStoreContext';
 import {
@@ -883,6 +884,7 @@ export function WeekView() {
         <DayCheckInButton day={keyOf(days[focusIndex] ?? days[0])} />
       </header>
 
+      <NotLoaded key={range.start.getTime()} unread={view.unread} />
       {showLoading && (
         <p className="view__loading" aria-hidden="true">
           {t('views.loading')}

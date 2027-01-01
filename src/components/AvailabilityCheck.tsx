@@ -78,17 +78,14 @@ export function AvailabilityCheck({
         <div className="availability__results">
           <p className="availability__summary">{say(answer.said, t, i18n.language)}</p>
           <ul className="availability__list">
-            {answer.guests.map(({ email, busy }) => {
-              const state = busy ? 'busy' : 'free';
-              return (
-                <li key={email} className={`availability__item availability__item--${state}`}>
-                  <span className="availability__email">{email}</span>
-                  <span className="availability__status">
-                    {t(`dialogs.event.availability.${state}`)}
-                  </span>
-                </li>
-              );
-            })}
+            {answer.guests.map(({ email, state }) => (
+              <li key={email} className={`availability__item availability__item--${state}`}>
+                <span className="availability__email">{email}</span>
+                <span className="availability__status">
+                  {t(`dialogs.event.availability.${state}`)}
+                </span>
+              </li>
+            ))}
           </ul>
         </div>
       )}
