@@ -45,7 +45,7 @@ describe('Settings → Über Aperio', () => {
     expect(await screen.findByText(/0\.4\.0.*0\.3\.0/)).toBeInTheDocument();
     const list = screen.getByRole('listbox');
     expect(list).toHaveAccessibleName();
-    expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
+    expect(await screen.findByRole('option', { selected: true })).toHaveAccessibleName(
       /serde 1\.0\.0.*MIT OR Apache-2\.0/,
     );
     const text = () => screen.getByRole('textbox');
