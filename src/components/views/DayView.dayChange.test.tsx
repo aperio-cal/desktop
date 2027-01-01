@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Calendar, CalendarEvent } from '../../api/types';
+import type { Message } from '@aperio/shared';
 import { LOSES, asksFirst, brought } from '@aperio/shared/testing/bringing';
 import { storedSettings } from '../../testing/settings';
 
@@ -67,10 +68,11 @@ const h = vi.hoisted(() => {
   };
   const noEvents = { events: [] as unknown[], calendarById: new Map(), loading: false };
   const events = { current: noEvents };
+  const unread = { current: null as Message | null };
   const tasks = { tasks: [], taskListById: new Map() };
   const announce = vi.fn();
   const invoke = vi.fn(async (_command: string, _payload?: unknown): Promise<unknown> => []);
-  return { viewState, store, dialogState, events, noEvents, tasks, announce, invoke };
+  return { viewState, store, dialogState, events, noEvents, unread, tasks, announce, invoke };
 });
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: h.invoke }));
@@ -95,8 +97,14 @@ vi.mock('../../state/viewStateContext', async () => {
   return { useViewState: () => useSyncExternalStore(vs.subscribe, snapshot) };
 });
 vi.mock('../../state/useCalendarView', async () => {
+  const { useMemo } = await import('react');
   const { showing } = await import('@aperio/shared/testing/calendarWindow');
-  return { useCalendarView: () => showing({ ...h.events.current, ...h.tasks }) };
+  return {
+    useCalendarView: () => {
+      const { view, ...rest } = showing({ ...h.events.current, ...h.tasks });
+      return { ...rest, view: useMemo(() => ({ ...view, unread: h.unread.current }), [view]) };
+    },
+  };
 });
 vi.mock('../../state/useTaskStatusToggle', () => ({ useTaskStatusToggle: () => () => {} }));
 vi.mock('../../state/calendarStoreContext', () => ({ useCalendarStore: () => h.store }));
@@ -156,6 +164,7 @@ beforeEach(() => {
     calendarById: new Map([[WORK.id, WORK]]),
     loading: false,
   };
+  h.unread.current = null;
   h.announce.mockReset();
   document.body.innerHTML = '';
 });
@@ -297,6 +306,16 @@ describe('a day change in the day view', () => {
     await pageInList('forward');
     expect(activeName()).toMatch(/^Montag, 9\. November 2026, Termin: Wochenstart/);
   });
+});
+
+it('calls a day empty only where every calendar was read for it', async () => {
+  h.events.current = { ...h.events.current, events: [] };
+  const { view } = await renderDay();
+  expect(list()).toHaveTextContent('Nichts an diesem Tag.');
+  view.unmount();
+  h.unread.current = [{ key: 'views.notLoaded', slots: { count: 1, name: 'Arbeit' } }];
+  await renderDay();
+  expect(list()).toHaveTextContent(/^$/);
 });
 
 describe('Ctrl+D in the day view', () => {

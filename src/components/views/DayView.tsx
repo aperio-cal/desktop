@@ -30,6 +30,7 @@ import { useDuplicateEvent } from '../useDuplicateEvent';
 import { useDayLogSummaries } from '../../state/useDayLogSummaries';
 import { DayLogDialog } from '../DayLogDialog';
 import { GroupSuggestionNotice } from '../GroupSuggestionNotice';
+import { NotLoaded } from '../NotLoaded';
 import { PendingGlyph } from '../PendingGlyph';
 import type {
   CalendarEvent,
@@ -850,6 +851,7 @@ export function DayView() {
         </button>
       </header>
 
+      <NotLoaded key={range.start.getTime()} unread={view.unread} />
       {showLoading && (
         <p className="view__loading" aria-hidden="true">
           {t('views.loading')}
@@ -961,7 +963,7 @@ export function DayView() {
         >
         {listItems.length === 0 ? (
           <li role="presentation" className="day-list__empty">
-            {t('views.day.empty')}
+            {view.unread === null && t('views.day.empty')}
           </li>
         ) : (
           listItems.map((item, i) => {

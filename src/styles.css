@@ -1352,7 +1352,7 @@ button[aria-disabled='true'] {
 }
 
 /* Attendee free/busy check (DESIGN.md §7.3). A button that queries the
- * provider's availability + a per-attendee busy/free list. */
+ * provider's availability + a per-attendee list: busy, free or unknown. */
 .availability__check {
   align-self: flex-start;
 }
@@ -1394,6 +1394,10 @@ button[aria-disabled='true'] {
 
 .availability__item--free .availability__status {
   color: var(--color-success, #2e7d32);
+}
+
+.availability__item--unknown .availability__status {
+  color: var(--color-fg-muted);
 }
 
 .availability__email {
@@ -3094,6 +3098,13 @@ button[aria-disabled='true'] {
   color: var(--color-fg-muted);
   font-size: var(--font-size-sm);
   font-style: italic;
+}
+
+/* Beside what a view shows: what of it is not known yet. */
+.view__notice {
+  margin: var(--space-3) 0 0;
+  color: var(--color-fg-muted);
+  font-size: var(--font-size-sm);
 }
 
 /* ── Week view ──────────────────────────────────────────────────────────── */

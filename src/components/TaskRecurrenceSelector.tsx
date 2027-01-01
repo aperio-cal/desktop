@@ -51,7 +51,10 @@ export function TaskRecurrenceSelector({
 }: TaskRecurrenceSelectorProps) {
   const { t } = useTranslation();
   const update = (patch: Partial<TaskRepeat>) => onChange({ ...value, ...patch });
-  const { interval, weekdays, day_of_month: dayOfMonth } = shown;
+  const { interval, weekdays, day_of_month: dayOfMonth, on_demand: onDemand } = shown;
+  const keepsFrequency = shown.frequencies.some(
+    ({ frequency, kept }) => frequency === value.frequency && kept,
+  );
   const keepsEnd = shown.ends.some(({ ends, kept }) => ends === value.ends && kept);
 
   const notKept = (
@@ -75,6 +78,7 @@ export function TaskRecurrenceSelector({
             </option>
           ))}
         </select>
+        {value.frequency !== null && !keepsFrequency && notKept}
       </label>
 
       {value.frequency !== null && (
@@ -91,8 +95,11 @@ export function TaskRecurrenceSelector({
               <option value="schedule">
                 {t('dialogs.task.recurrence.placement.schedule')}
               </option>
-              <option value="backlog">{t('dialogs.task.recurrence.placement.backlog')}</option>
+              <option value="backlog" disabled={!onDemand.kept}>
+                {t('dialogs.task.recurrence.placement.backlog')}
+              </option>
             </select>
+            {value.placement === 'backlog' && !onDemand.kept && notKept}
           </label>
 
           {/* From the day the task was for, or from the one it was done on. */}
@@ -103,10 +110,11 @@ export function TaskRecurrenceSelector({
               onChange={(e) => update({ anchor: e.target.value as TaskRepeat['anchor'] })}
             >
               <option value="from_date">{t('dialogs.task.recurrence.anchor.fromDate')}</option>
-              <option value="from_completion">
+              <option value="from_completion" disabled={!onDemand.kept}>
                 {t('dialogs.task.recurrence.anchor.fromCompletion')}
               </option>
             </select>
+            {value.anchor === 'from_completion' && !onDemand.kept && notKept}
           </label>
 
           {interval && (
@@ -179,10 +187,12 @@ export function TaskRecurrenceSelector({
             </label>
           )}
 
-          <FixedDatesEditor
-            value={value.fixed_dates}
-            onChange={(fixed_dates) => update({ fixed_dates })}
-          />
+          {(onDemand.kept || value.fixed_dates.length > 0) && (
+            <FixedDatesEditor
+              value={value.fixed_dates}
+              onChange={(fixed_dates) => update({ fixed_dates })}
+            />
+          )}
 
           <label className="form__field">
             <span className="form__label">{t('dialogs.task.recurrence.endLabel')}</span>
