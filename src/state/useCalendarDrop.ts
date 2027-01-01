@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import { seriesIdOf } from '@aperio/shared';
 
-import { useAnnouncer } from '../a11y/announcerContext';
 import type { CalendarEvent } from '../api/types';
 import { onTheirWay } from './onTheirWay';
 import { useBringEvent } from './useBringEvent';
 import { useQuestions } from './useQuestions';
+import { useTellOutcome } from './useTellOutcome';
 
 const goes = onTheirWay<CalendarEvent, string>(
   (event) => event.calendar_id,
@@ -21,7 +21,7 @@ export function useCalendarDrop(): {
   questionDialog: ReactNode;
 } {
   const { t } = useTranslation();
-  const announce = useAnnouncer();
+  const tell = useTellOutcome();
   const bring = useBringEvent();
   const { inTurn, questionDialog } = useQuestions();
   const drop = useCallback(
@@ -34,12 +34,12 @@ export function useCalendarDrop(): {
             const told = await bring(now, { way: 'move', into: calendarId }, asker);
             there = told?.answer?.event ?? now;
           },
-          () => announce(t('actions.moveDropped', { title: event.title })),
+          () => tell(t('actions.moveDropped', { title: event.title }), 'nothing'),
         );
         return there;
       });
     },
-    [announce, bring, inTurn, t],
+    [bring, inTurn, t, tell],
   );
   return { drop, questionDialog };
 }

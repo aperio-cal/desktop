@@ -24,7 +24,6 @@ import {
   say,
   type ShownBook,
 } from '@aperio/shared';
-import { useAnnouncer } from '../../a11y/announcerContext';
 import { PendingGlyph } from '../PendingGlyph';
 import { useAutoFocus } from '../../hooks/useAutoFocus';
 import { useDeferredLoading } from '../../hooks/useDeferredLoading';
@@ -34,6 +33,7 @@ import { useContacts } from '../../state/useContacts';
 import { useContactSync } from '../../state/useContactSync';
 import { useDialogState } from '../../state/dialogStateContext';
 import { useQuestions } from '../../state/useQuestions';
+import { useTellOutcome } from '../../state/useTellOutcome';
 
 /**
  * Contacts view (DESIGN.md §10).
@@ -67,7 +67,7 @@ export function ContactsView() {
   const { t, i18n } = useTranslation();
   const { books, loading, error, hidden } = useContacts();
   const { openContactDialog, dataVersion, invalidateData } = useDialogState();
-  const announce = useAnnouncer();
+  const tell = useTellOutcome();
   // Contact sync bridge. Listens for the host's
   // `contacts_synced`, which re-drives `useContacts`
   // after every periodic / manual / app-start pass, and exposes
@@ -204,12 +204,12 @@ export function ContactsView() {
       if (asker === null) return;
       const told = await remove(c, asker);
       if (told === null) return;
-      announce(told.said);
+      tell(told.said, told.stands);
       // Also after a failure: a delete whose answer was lost may have landed, so the
       // list and any search read again, as after an event's or a task's delete (277).
       invalidateData();
     },
-    [begin, remove, announce, invalidateData],
+    [begin, remove, tell, invalidateData],
   );
 
   /**

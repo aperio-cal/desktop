@@ -8,8 +8,8 @@ import {
   type SourceKind,
 } from '@aperio/shared';
 
-import { useAnnouncer } from '../a11y/announcerContext';
 import { useCalendarStore } from './calendarStoreContext';
+import { useTellOutcome } from './useTellOutcome';
 
 /** What you do with calendars, lists, address books, sections and the small things beside
  *  them; the surface says what became of it. */
@@ -31,7 +31,7 @@ export function useTellContainer(): <T extends Became>(
   shown: Shown,
   acting: Promise<T | null>,
 ) => Promise<T | null> {
-  const announce = useAnnouncer();
+  const tell = useTellOutcome();
   const {
     refreshCalendars,
     refreshTaskLists,
@@ -52,16 +52,16 @@ export function useTellContainer(): <T extends Became>(
       }[shown];
       // What was done stands, whatever becomes of the look at it.
       await again().catch((err: unknown) => console.error(`${shown} are not read`, err));
-      if (told.said !== '') announce(told.said);
+      tell(told.said, told.stands);
       return told;
     },
     [
-      announce,
       refreshCalendars,
       refreshTaskLists,
       refreshContactLists,
       refreshAccounts,
       refreshColorLabels,
+      tell,
     ],
   );
 }

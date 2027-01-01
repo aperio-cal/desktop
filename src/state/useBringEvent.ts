@@ -13,9 +13,9 @@ import {
 } from '@aperio/shared';
 
 import { focusReturned } from '../a11y/focusReturned';
-import { useAnnouncer } from '../a11y/announcerContext';
 import type { CalendarEvent } from '../api/types';
 import { useDialogState } from './dialogStateContext';
+import { useTellOutcome } from './useTellOutcome';
 
 type Answer = Step<EventBrought>;
 
@@ -42,7 +42,7 @@ export function useBringEvent(): (
 ) => Promise<Became<EventBrought> | null> {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
-  const announce = useAnnouncer();
+  const tell = useTellOutcome();
   const { invalidateData, readWait, stepWriteWait } = useDialogState();
   return useCallback(
     async (event, bringing, asker) => {
@@ -79,9 +79,9 @@ export function useBringEvent(): (
       });
       if (told === null) return null;
       invalidateData();
-      if (!isRead && told.said !== '') announce(told.said);
+      if (!isRead) tell(told.said, told.stands);
       return told;
     },
-    [announce, invalidateData, language, readWait, stepWriteWait, t],
+    [invalidateData, language, readWait, stepWriteWait, t, tell],
   );
 }

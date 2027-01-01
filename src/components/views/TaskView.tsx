@@ -53,6 +53,7 @@ import { useTaskDeleteRequest } from '../../state/useTaskDeleteRequest';
 import { useTaskStatusToggle } from '../../state/useTaskStatusToggle';
 import { useKept } from '../../state/useKept';
 import { useTasks } from '../../state/useTasks';
+import { useTellOutcome } from '../../state/useTellOutcome';
 import type { Section, Task } from '../../api/types';
 import { suppressGroupHeaderKey } from './taskTreeKeys';
 import { ColorPickerModal } from '../ColorPickerModal';
@@ -83,6 +84,7 @@ export function TaskView() {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
   const announce = useAnnouncer();
+  const tellOutcome = useTellOutcome();
   const { tasks, taskListById, loading } = useTasks();
   const { visualEffortSizing, priorityScale } = useSettings();
   const { colorLabels } = useCalendarStore();
@@ -237,11 +239,11 @@ export function TaskView() {
     async (section: Section, colour: string | null) => {
       const { list_id, name } = section;
       const saving = containers.saveSection({ list_id, before: section, name, colour });
-      const { said } = await saving;
-      announce(said);
+      const { said, stands } = await saving;
+      tellOutcome(said, stands);
       return true;
     },
-    [containers, announce],
+    [containers, tellOutcome],
   );
 
   // Full section-header menu (right-click + the ⋮ button): create /
@@ -278,7 +280,7 @@ export function TaskView() {
         const told = asker && (await containers.removeSection(section, asker));
         if (!told) return;
         invalidateData();
-        announce(told.said);
+        tellOutcome(told.said, told.stands);
       } else if (selected === OTHER_COLOUR) {
         setSectionColorTarget(section);
       } else {
@@ -294,7 +296,7 @@ export function TaskView() {
       containers,
       colourSection,
       openSectionDialog,
-      announce,
+      tellOutcome,
       invalidateData,
     ],
   );

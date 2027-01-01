@@ -31,6 +31,7 @@ import { useSettings } from './useSettings';
 import { useTaskActions, useTellTask } from './useTaskActions';
 import { useTaskPriorityAction } from './useTaskPriority';
 import { useTaskStatusActions } from './useTaskStatusToggle';
+import { useTellOutcome } from './useTellOutcome';
 import { ViewStateContext } from './viewStateContext';
 
 const SEPARATOR = { kind: 'separator' } as const;
@@ -122,6 +123,7 @@ export function useChipContextMenu(
   const { requestDelete, requestDuplicate, requestTaskDelete } = options ?? {};
   const { t, i18n } = useTranslation();
   const announce = useAnnouncer();
+  const tellOutcome = useTellOutcome();
   const dates = useDateWords();
   // Read without the throwing hook: the task view and the backlog open
   // menus outside a calendar too, and a jump needs the view state only to
@@ -191,9 +193,9 @@ export function useChipContextMenu(
       if (taken === null) return;
       if (taken.startsWith(COLOUR)) {
         const label = taken.slice(COLOUR.length) || null;
-        const { said } = await colourEvent(event, label, t, i18n.language);
+        const { said, stands } = await colourEvent(event, label, t, i18n.language);
         invalidateData();
-        announce(said);
+        tellOutcome(said, stands);
         return;
       }
       switch (taken as 'join' | keyof typeof EVENT_WORDS) {
@@ -203,7 +205,7 @@ export function useChipContextMenu(
             await openExternalUrl(join.url);
           } catch (err) {
             const message = isCommandError(err) ? err.message : String(err);
-            announce(t('conferencing.openFailed', { message }));
+            tellOutcome(t('conferencing.openFailed', { message }), 'nothing');
           }
           return;
         case 'edit':
@@ -231,7 +233,7 @@ export function useChipContextMenu(
     [
       t,
       i18n,
-      announce,
+      tellOutcome,
       pick,
       openEventDialog,
       openMoveCopy,
