@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import { isRecurringProjection } from '@aperio/shared';
 
-import { useAnnouncer } from '../a11y/announcerContext';
 import type { Task } from '../api/types';
 import { useCalendarStore } from './calendarStoreContext';
 import { useQuestions } from './useQuestions';
 import { useTaskActions, useTellTask } from './useTaskActions';
+import { useTellOutcome } from './useTellOutcome';
 
 /**
  * Deleting a task, by the Delete key or the menu, in every place that lists tasks. What is
@@ -26,7 +26,7 @@ export function useTaskDeleteRequest(): {
   taskDeleteOpen: boolean;
 } {
   const { t } = useTranslation();
-  const announce = useAnnouncer();
+  const tellOutcome = useTellOutcome();
   const { remove } = useTaskActions();
   const tell = useTellTask();
   const { begin, questionDialog } = useQuestions();
@@ -38,14 +38,14 @@ export function useTaskDeleteRequest(): {
       // In a list that is only to be read the task itself is not deleted either: the core
       // says so.
       if (isRecurringProjection(task) && !isReadOnly) {
-        announce(t('views.taskProjection.deleteRefused', { title: task.title }));
+        tellOutcome(t('views.taskProjection.deleteRefused', { title: task.title }), 'nothing');
         return;
       }
       // The question about another one is still on its way, or up.
       const asker = begin();
       if (asker !== null) void tell(remove(task, asker));
     },
-    [announce, begin, remove, taskLists, tell, t],
+    [begin, remove, taskLists, tell, tellOutcome, t],
   );
 
   return {

@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import { askAndRemoveEvent } from '@aperio/shared';
 
-import { useAnnouncer } from '../a11y/announcerContext';
 import type { CalendarEvent } from '../api/types';
 import { useDialogState } from './dialogStateContext';
 import { useQuestions } from './useQuestions';
+import { useTellOutcome } from './useTellOutcome';
 
 /**
  * Deleting an event from a calendar view, by the Delete key or the context menu.
@@ -20,7 +20,7 @@ export function useEventDeleteRequest(): {
   eventDeleteDialogs: ReactNode;
 } {
   const { t, i18n } = useTranslation();
-  const announce = useAnnouncer();
+  const tell = useTellOutcome();
   const { invalidateData } = useDialogState();
   const { begin, questionDialog } = useQuestions();
 
@@ -35,10 +35,10 @@ export function useEventDeleteRequest(): {
         // One that failed may have landed in part, as a series cut short: the view reads
         // again either way (decision 277).
         invalidateData();
-        announce(removal.said);
+        tell(removal.said, removal.removed ? 'whole' : 'nothing');
       });
     },
-    [announce, begin, t, i18n, invalidateData],
+    [begin, t, i18n, invalidateData, tell],
   );
 
   return { requestDelete, eventDeleteDialogs: questionDialog };

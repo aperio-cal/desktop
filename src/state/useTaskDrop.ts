@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { FamilyTarget, Task } from '@aperio/shared';
 
-import { useAnnouncer } from '../a11y/announcerContext';
 import { onTheirWay } from './onTheirWay';
 import { useQuestions } from './useQuestions';
 import { useTaskActions, useTellTask } from './useTaskActions';
+import { useTellOutcome } from './useTellOutcome';
 
 const goes = onTheirWay<Task, FamilyTarget>(
   (task) => task,
@@ -23,7 +23,7 @@ export function useTaskDrop(): {
   questionDialog: ReactNode;
 } {
   const { t } = useTranslation();
-  const announce = useAnnouncer();
+  const tellOutcome = useTellOutcome();
   const { move } = useTaskActions();
   const tell = useTellTask();
   const { inTurn, questionDialog } = useQuestions();
@@ -37,12 +37,12 @@ export function useTaskDrop(): {
             const told = await tell(move({ task: now, target }, asker));
             there = told?.task ?? now;
           },
-          () => announce(t('actions.moveDropped', { title: task.title })),
+          () => tellOutcome(t('actions.moveDropped', { title: task.title }), 'nothing'),
         );
         return there;
       });
     },
-    [announce, inTurn, move, t, tell],
+    [inTurn, move, t, tell, tellOutcome],
   );
   return { drop, questionDialog };
 }

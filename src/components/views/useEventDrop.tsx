@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import { dropEvent as takeThere } from '@aperio/shared';
 
-import { useAnnouncer } from '../../a11y/announcerContext';
 import type { CalendarEvent } from '../../api/types';
 import { useDialogState } from '../../state/dialogStateContext';
 import { useQuestions } from '../../state/useQuestions';
+import { useTellOutcome } from '../../state/useTellOutcome';
 
 /**
  * An event let go on a day, or on a time of it, in the day, week and month planners. `minute`
@@ -22,7 +22,7 @@ export function useEventDrop(): {
 } {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
-  const announce = useAnnouncer();
+  const tell = useTellOutcome();
   const { invalidateData } = useDialogState();
   const { inTurn, questionDialog } = useQuestions();
   const dropEvent = useCallback(
@@ -34,12 +34,12 @@ export function useEventDrop(): {
           if (told === null || told.said === '') return;
           // Also after a failure: part of it may stand (277).
           invalidateData();
-          announce(told.said);
+          tell(told.said, told.stands);
         },
-        () => announce(t('actions.moveDropped', { title: event.title })),
+        () => tell(t('actions.moveDropped', { title: event.title }), 'nothing'),
       );
     },
-    [announce, inTurn, invalidateData, language, t],
+    [inTurn, invalidateData, language, t, tell],
   );
   return { dropEvent, questionDialog };
 }

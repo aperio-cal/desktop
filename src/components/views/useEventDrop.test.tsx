@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,11 +14,13 @@ const h = vi.hoisted(() => ({
   announce: vi.fn(),
   invoke: vi.fn<[string, unknown?], Promise<unknown>>(),
   dialogs: { invalidateData: vi.fn() },
+  toasts: { showToast: vi.fn(), dismissToast: vi.fn() },
 }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: h.invoke }));
 vi.mock('../../a11y/announcerContext', () => ({ useAnnouncer: () => h.announce }));
 vi.mock('../../state/dialogStateContext', () => ({ useDialogState: () => h.dialogs }));
 
+import { ToastContext } from '../../state/toastContext';
 import { useEventDrop } from './useEventDrop';
 
 const CALL = anEvent({ id: 'p1', calendar_id: 'work', title: 'Call' });
@@ -32,12 +36,16 @@ const ALONG = {
   then: { in_steps: false },
 };
 
+const Toasts = ({ children }: { children: ReactNode }) => (
+  <ToastContext.Provider value={h.toasts}>{children}</ToastContext.Provider>
+);
 let drop: ReturnType<typeof useEventDrop>['dropEvent'];
 function View() {
   const { dropEvent, questionDialog } = useEventDrop();
   drop = dropEvent;
   return <>{questionDialog}</>;
 }
+const shown = () => h.toasts.showToast.mock.calls.map(([toast]) => toast as unknown);
 
 /** The host answers a drop with `answer`. */
 const answers = (answer: (payload: unknown) => Step<unknown> | Promise<Step<unknown>>) =>
@@ -62,7 +70,7 @@ afterEach(() => {
 
 describe('an event dropped in the planners', () => {
   it('goes to where it was let go, and what became of it is said', async () => {
-    render(<View />);
+    render(<View />, { wrapper: Toasts });
     await settled(() => drop(CALL, '2026-05-14', 630));
     expect(droppedBy(h.invoke.mock.calls)).toMatchObject([
       {
@@ -74,12 +82,22 @@ describe('an event dropped in the planners', () => {
       },
     ]);
     expect(said()).toEqual(['Verschoben.']);
+    expect(shown()).toEqual([]);
     expect(h.dialogs.invalidateData).toHaveBeenCalled();
+  });
+
+  it('says what it could not do, and shows it until it is closed', async () => {
+    const why = { key: 'actions.moveDropped', values: { title: 'Call' } };
+    answers(() => ({ step: 'refused', why: [why] }) as unknown as Step<unknown>);
+    render(<View />, { wrapper: Toasts });
+    await settled(() => drop(CALL, '2026-05-14', null));
+    expect(said()).toHaveLength(1);
+    expect(shown()).toEqual([{ message: said()[0], announced: true, durationMs: 0 }]);
   });
 
   it('goes as the occurrence it is, once you said how much goes along', async () => {
     answers(asksFirst(ALONG, brought('Verschoben.')));
-    render(<View />);
+    render(<View />, { wrapper: Toasts });
     await settled(() => drop(TUESDAY, '2026-05-14', null));
     expect(said()).toEqual([]);
     await settled(() => fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' })));
@@ -91,7 +109,7 @@ describe('an event dropped in the planners', () => {
 
   it('stays without a word where it was let go where it is, or you changed your mind', async () => {
     answers(() => brought(''));
-    render(<View />);
+    render(<View />, { wrapper: Toasts });
     await settled(() => drop(CALL, '2026-05-12', null));
     answers(asksFirst(ALONG, brought('Verschoben.')));
     await settled(() => drop(TUESDAY, '2026-05-14', null));
@@ -109,7 +127,7 @@ describe('an event dropped in the planners', () => {
       await slow;
       return brought('Verschoben.');
     });
-    render(<View />);
+    render(<View />, { wrapper: Toasts });
     await settled(() => {
       drop(CALL, '2026-05-14', null);
       drop({ ...CALL, id: 'p2' }, '2026-05-15', null);
