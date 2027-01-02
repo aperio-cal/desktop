@@ -64,6 +64,7 @@ import {
   priorityMarker,
   type PriorityScale,
   prioritySuffix,
+  repeatSuffix,
   progressSuffix,
   rangeOf,
   resolveEventColor,
@@ -1031,7 +1032,7 @@ export function DayView() {
                     }) +
                       parentSuffix(t, item.entry.above) +
                       effortSuffix(t, task.effort) +
-                      (task.recurrence ? t('views.tasks.recurringOccurrence') : '') +
+                      repeatSuffix(t, task) +
                       pendingSuffix(t, task),
                   )}
                   className={
@@ -1541,7 +1542,7 @@ function DayUntimedTasks({
                   }) +
                   parentSuffix(t, above) +
                   effortSuffix(t, task.effort) +
-                  (task.recurrence ? t('views.tasks.recurringOccurrence') : '') +
+                  repeatSuffix(t, task) +
                   pendingSuffix(t, task)
                 }
               >

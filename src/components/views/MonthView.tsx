@@ -28,6 +28,7 @@ import {
   pendingSuffix,
   priorityMarker,
   prioritySuffix,
+  repeatSuffix,
   progressSuffix,
   rangeOf,
   resolveEventColor,
@@ -865,9 +866,7 @@ export function MonthView() {
                             ) +
                             parentSuffix(t, item.entry.above) +
                             effortSuffix(t, task.effort) +
-                            (task.recurrence
-                              ? t('views.tasks.recurringOccurrence')
-                              : '') +
+                            repeatSuffix(t, task) +
                             pendingSuffix(t, task);
                           return (
                             <span
