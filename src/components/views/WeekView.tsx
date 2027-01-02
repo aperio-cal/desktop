@@ -65,6 +65,7 @@ import {
   priorityMarker,
   type PriorityScale,
   prioritySuffix,
+  repeatSuffix,
   progressSuffix,
   rangeOf,
   resolveEventColor,
@@ -1376,9 +1377,7 @@ export function WeekView() {
                                   time,
                                   priorityScale,
                                 ) +
-                                (task.recurrence
-                                  ? t('views.tasks.recurringOccurrence')
-                                  : '') +
+                                repeatSuffix(t, task) +
                                 pendingSuffix(t, task)
                               }
                               aria-selected={isFocusedItem}
@@ -1919,7 +1918,7 @@ function WeekDayTasks({
                 }) +
                 parentSuffix(t, above) +
                 effortSuffix(t, task.effort) +
-                (task.recurrence ? t('views.tasks.recurringOccurrence') : '') +
+                repeatSuffix(t, task) +
                 pendingSuffix(t, task)
               }
             >

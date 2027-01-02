@@ -82,6 +82,7 @@ import { ColorLabelSelect } from './ColorLabelSelect';
 import { DayField } from './DayField';
 import { Modal } from './Modal';
 import { PendingGlyph } from './PendingGlyph';
+import { ReadOnlyText } from './ReadOnlyText';
 import { TitleSuggestBox } from './TitleSuggestBox';
 import { useTitleSuggestions } from '../state/useTitleSuggestions';
 import { RemindersEditor } from './RemindersEditor';
@@ -1589,6 +1590,12 @@ export function TaskDialog({
             onChange={(repeat) => update('repeat', repeat)}
             onFrequency={(to) => setForm((prev) => taskFormRepeating(prev, to, taskLists))}
             onStep={step}
+          />
+        )}
+        {shown.repeat_to_read && (
+          <ReadOnlyText
+            label={t('dialogs.task.recurrence.label')}
+            value={say(shown.repeat_to_read, t, language)}
           />
         )}
 
