@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use aperio_host::{Bell, UpcomingReminder};
 use cal_core::SoundSource;
+use host_core::db::DbHandle;
 use tauri::{AppHandle, Emitter, Manager};
 use tracing::warn;
 
@@ -46,11 +47,13 @@ impl Bell for DesktopBell {
         // Where Aperio plays the sound itself the notification asks for none, so that
         // nothing plays twice.
         let sound = reminder_sound_name(sound, self.plays(sound));
+        let db = self.app.state::<DbHandle>().shared();
+        let dates = host_core::user_prefs::settings(&db).date_format;
         show_toast(
             &self.app,
             ToastRequest {
                 title: reminder.title.clone(),
-                body: self.app.state::<Words>().say(&reminder.body),
+                body: self.app.state::<Words>().say(&reminder.body, dates),
                 sound,
                 tap: Some(reminder.tap.clone()),
             },

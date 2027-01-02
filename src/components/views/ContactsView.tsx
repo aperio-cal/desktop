@@ -15,6 +15,8 @@ import {
   type ContextMenuItemRequest,
 } from '../../api/client';
 import {
+  dateWords,
+  isSameDay,
   lastingKey,
   OpenQuestion,
   pendingSuffix,
@@ -592,20 +594,8 @@ function formatLastSynced(iso: string, language: string): string {
       'minute',
     );
   }
-  const isSameDay =
-    parsed.getFullYear() === now.getFullYear() &&
-    parsed.getMonth() === now.getMonth() &&
-    parsed.getDate() === now.getDate();
-  if (isSameDay) {
-    return parsed.toLocaleTimeString(language, {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
-  return parsed.toLocaleString(language, {
-    dateStyle: 'long',
-    timeStyle: 'short',
-  });
+  const words = dateWords(language);
+  return isSameDay(parsed, now) ? words.clock(parsed) : words.dayAndTime(parsed);
 }
 
 type Entry =

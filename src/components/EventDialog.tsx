@@ -357,6 +357,10 @@ function EventFormDialog({
       setError(removal.said);
       return;
     }
+    if (removal.notice && isOpen.current) {
+      setNotice({ said: removal.said, goOn: async () => onClose() });
+      return;
+    }
     announce(removal.said);
     onClose();
   };

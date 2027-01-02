@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { onHostEvent, refreshEnd, say, withPending, type Message } from '@aperio/shared';
 
 import { useAnnouncer } from '../a11y/announcerContext';
+import { useDateWords } from '../intl/dateWords';
 import { speakChosenLanguage } from '../intl/useChosenLanguage';
 import { useCacheRefresh } from '../state/useCacheRefresh';
 import { usePendingList } from '../state/usePendingList';
@@ -23,6 +24,7 @@ import { usePendingList } from '../state/usePendingList';
  */
 export function CacheRefreshIndicator() {
   const { t, i18n } = useTranslation();
+  const fmt = useDateWords();
   const announce = useAnnouncer();
   const { refreshing, lastRefreshedAt, fetchedTargets, totalTargets, refreshNow } =
     useCacheRefresh();
@@ -63,10 +65,7 @@ export function CacheRefreshIndicator() {
 
   const lastLabel = lastRefreshedAt
     ? t('cacheRefresh.lastUpdated', {
-        time: new Date(lastRefreshedAt).toLocaleString(i18n.language, {
-          dateStyle: 'long',
-          timeStyle: 'short',
-        }),
+        time: fmt.dayAndTime(new Date(lastRefreshedAt)),
       })
     : t('cacheRefresh.never');
 
