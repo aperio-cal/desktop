@@ -5,6 +5,7 @@
 use std::sync::RwLock;
 
 use cal_core::message::{Message, Sentence, Texts};
+use cal_core::settings::DateFormat;
 use chrono::Local;
 use host_core::db::{DbHandle, SharedConn};
 use host_core::user_prefs::UserPrefsRepo;
@@ -41,11 +42,12 @@ impl Words {
         speaker
     }
 
-    /// `message` in words. Before the window has named its language only what needs none
-    /// can be said, a time of day for instance.
-    pub fn say(&self, message: &Message) -> Option<String> {
-        let spoken = self.0.read().expect("words poisoned");
-        if let Some(spoken) = spoken.as_ref() {
+    /// `message` in words, its dates written as `dates`. Before the window has named its
+    /// language only what needs none can be said, a time of day for instance.
+    pub fn say(&self, message: &Message, dates: DateFormat) -> Option<String> {
+        let mut spoken = self.0.write().expect("words poisoned");
+        if let Some(spoken) = spoken.as_mut() {
+            spoken.texts.dates = dates;
             return Some(spoken.texts.say(message, &Local));
         }
         let is_plain = |sentence: &Sentence| matches!(sentence, Sentence::Words { .. });
@@ -86,19 +88,29 @@ pub fn set_language(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cal_core::message::{key, words};
+    use cal_core::message::{key, words, Slot};
+    use chrono::NaiveDate;
 
     #[test]
     fn it_speaks_the_language_of_the_window() {
         let speaker = Words::default();
+        let as_it_does = DateFormat::default();
         let all_day = key("dialogs.reminders.allDay").into();
         // Nothing rather than a guess.
-        assert_eq!(speaker.say(&all_day), None);
+        assert_eq!(speaker.say(&all_day, as_it_does), None);
         let time = words("14:30").into();
-        assert_eq!(speaker.say(&time).as_deref(), Some("14:30"));
+        assert_eq!(speaker.say(&time, as_it_does).as_deref(), Some("14:30"));
         for (language, said) in [("de", "Ganztägig"), ("en", "All day"), ("fr", "All day")] {
             speaker.speak(language);
-            assert_eq!(speaker.say(&all_day).as_deref(), Some(said));
+            assert_eq!(speaker.say(&all_day, as_it_does).as_deref(), Some(said));
+        }
+        let date = NaiveDate::from_ymd_opt(2026, 12, 31).unwrap();
+        let day = key("dates.alone").with("it", Slot::Date { date }).into();
+        for (dates, said) in [
+            (as_it_does, "December 31, 2026"),
+            (DateFormat::DayDots, "31.12.2026"),
+        ] {
+            assert_eq!(speaker.say(&day, dates).as_deref(), Some(said));
         }
     }
 

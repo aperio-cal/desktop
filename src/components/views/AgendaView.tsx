@@ -14,6 +14,7 @@ import {
   type CalendarWeek,
   calendarWeeks,
   eventInstanceKey,
+  formatSpan,
   groupBadge,
   labelsLookup,
   localDateKey,
@@ -53,7 +54,7 @@ import { NotLoaded } from '../NotLoaded';
  * `aria-hidden` — purely sighted-user affordance.
  */
 export function AgendaView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const announce = useAnnouncer();
   const { anchor } = useViewState();
   const { weekStartsOn, weekNumbers } = useSettings();
@@ -224,6 +225,9 @@ export function AgendaView() {
     ],
   );
 
+  const days = (seen: boolean) =>
+    formatSpan(localDateKey(range.start), localDateKey(range.end), seen, i18n.language);
+
   return (
     <section
       aria-label={t('views.agenda.title')}
@@ -232,7 +236,8 @@ export function AgendaView() {
       <header className="view__header">
         <h2>{t('views.agenda.title')}</h2>
         <span className="view__subtitle">
-          {fmt.longDay(range.start)} – {fmt.longDay(range.end)}
+          <span aria-hidden="true">{days(true)}</span>
+          <span className="sr-only">{days(false)}</span>
         </span>
         {/* This view has no focused DAY — its rows are events, and its day
             separators are hidden from the accessibility tree by design — so

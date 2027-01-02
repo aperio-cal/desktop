@@ -178,7 +178,7 @@ describe('the week view says the calendar week', () => {
     const heading = screen.getByRole('heading', { level: 2 });
     expect(heading).toHaveAccessibleName('Kalenderwoche 45, 2. bis 8. November 2026');
     // The eye still reads the short form.
-    expect(heading.textContent).toContain('KW 45 · ');
+    expect(heading.textContent).toContain('KW 45: 02.11.2026 – 08.11.2026');
     // Entering names the week once, in the grid; the cell does not repeat it.
     expect(activeCellName()).toBe('Mittwoch, 4. November 2026, 0 Einträge');
   });

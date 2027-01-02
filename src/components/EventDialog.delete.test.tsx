@@ -146,4 +146,15 @@ describe('deleting from the editor', () => {
     await waitFor(() => expect(told.closed).toBe(1));
     expect(told.announced).toEqual(['Abgesagt.']);
   });
+
+  it('stays until it was read which dates stand there again', async () => {
+    h.steps = [removed('Gekürzt. Der 10. ist wieder da.', { notice: true })];
+    const on = stored(CHANGED, { slot: SLOT, series: SERIES, is_scope_asked: true });
+    const told = await showEditor(anEditor(CHANGED, { on }));
+    pressDelete();
+    await screen.findByText('Gekürzt. Der 10. ist wieder da.');
+    expect(told.closed).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
+    await waitFor(() => expect(told.closed).toBe(1));
+  });
 });

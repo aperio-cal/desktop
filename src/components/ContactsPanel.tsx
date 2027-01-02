@@ -8,6 +8,7 @@ import {
   clearContactsCache,
   setContactsIncludeReadOnlyOnSync,
 } from '../api/client';
+import { useDateWords } from '../intl/dateWords';
 import { useContactSync } from '../state/useContactSync';
 import { useGoToSettingsTab } from '../state/useGoToSettingsTab';
 
@@ -40,7 +41,8 @@ import { useGoToSettingsTab } from '../state/useGoToSettingsTab';
  */
 
 export function ContactsPanel() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const fmt = useDateWords();
   const { status, triggerSync } = useContactSync();
   const announce = useAnnouncer();
   const goToGeneral = useGoToSettingsTab('general');
@@ -283,10 +285,7 @@ export function ContactsPanel() {
         <FocusableNote className="tasks-settings__hint">
           {status?.last_synced_at
             ? t('dialogs.settings.contacts.lastSynced', {
-                time: new Date(status.last_synced_at).toLocaleString(
-                  i18n.language,
-                  { dateStyle: 'long', timeStyle: 'short' },
-                ),
+                time: fmt.dayAndTime(new Date(status.last_synced_at)),
               })
             : t('dialogs.settings.contacts.neverSynced')}
         </FocusableNote>

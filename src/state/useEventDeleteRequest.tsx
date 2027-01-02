@@ -35,7 +35,8 @@ export function useEventDeleteRequest(): {
         // One that failed may have landed in part, as a series cut short: the view reads
         // again either way (decision 277).
         invalidateData();
-        tell(removal.said, removal.removed ? 'whole' : 'nothing');
+        const stands = removal.notice ? 'partly' : 'whole';
+        tell(removal.said, removal.removed ? stands : 'nothing');
       });
     },
     [begin, t, i18n, invalidateData, tell],

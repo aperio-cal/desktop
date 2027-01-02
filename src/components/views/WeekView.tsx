@@ -873,8 +873,7 @@ export function WeekView() {
       <header className="view__header">
         <h2>
           <span aria-hidden="true">
-            {weekNumbers && <>{say(week.label, t)} · </>}
-            {fmt.longDay(days[0])} – {fmt.longDay(days[6])}
+            {say(weekNumbers ? week.heading : week.dates, t, i18n.language)}
           </span>
           <span className="sr-only">
             {weekNumbers ? weekSentence : weekRange}

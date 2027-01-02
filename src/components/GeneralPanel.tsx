@@ -1,6 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { settingChoices, type LanguageChoice, type Settings } from '@aperio/shared';
+import {
+  dateFormatChoices,
+  settingChoices,
+  type DateFormat,
+  type LanguageChoice,
+  type Settings,
+} from '@aperio/shared';
 
 import { FocusableNote } from '../a11y/FocusableNote';
 import {
@@ -41,13 +47,15 @@ const AUTOSTART_MINIMIZED = 'window.autostartMinimized';
  *    gated on `tray_available` so they disable where there's no tray.
  */
 export function GeneralPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const fmt = useDateWords();
   const refreshHintId = useId();
+  const dateFormatHintId = useId();
   const settings = useSettings();
   const set = useSetSetting();
   useSayWhatWasBrought();
   const choices = settingChoices(settings);
+  const dates = dateFormatChoices(settings, i18n.language);
   const [uiScale, setUiScale] = useUiScale();
   const [themeMode, setThemeMode] = useThemeMode();
 
@@ -171,6 +179,25 @@ export function GeneralPanel() {
             </option>
           </select>
         </label>
+        <label className="form__field">
+          <span className="form__label">
+            {t('dialogs.settings.general.dateFormatLabel')}
+          </span>
+          <select
+            value={dates.chosen}
+            aria-describedby={dateFormatHintId}
+            onChange={(e) => set({ set: 'dateFormat', to: e.target.value as DateFormat })}
+          >
+            {dates.choices.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p id={dateFormatHintId} className="form__hint">
+          {t('dialogs.settings.general.dateFormatHint')}
+        </p>
       </section>
 
       <section
