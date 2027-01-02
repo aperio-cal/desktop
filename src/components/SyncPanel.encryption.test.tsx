@@ -1,14 +1,14 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { hostTold } from '@aperio/shared';
+import { hostTold, say, type SyncStanding } from '@aperio/shared';
 
 import { AnnouncerProvider } from '../a11y/Announcer';
 import i18n from '../i18n';
 import { outcome } from '@aperio/shared/testing/accounts';
 import { asks } from '@aperio/shared/testing/removals';
-import { aPage, someDevices } from '@aperio/shared/testing/syncPage';
-import { aStanding, newsOf } from '@aperio/shared/testing/syncStanding';
+import { aPage, chosen, someDevices } from '@aperio/shared/testing/syncPage';
+import { askedAbout, aStanding, newsOf } from '@aperio/shared/testing/syncStanding';
 import { SyncPanel } from './SyncPanel';
 
 /**
@@ -19,10 +19,11 @@ import { SyncPanel } from './SyncPanel';
  * screen reader has nothing to read.
  */
 
-const status = () => aStanding({ e2e_enabled: h.encrypted });
+const status = () => h.asked ?? aStanding({ e2e_enabled: h.encrypted });
 
 const h = vi.hoisted(() => ({
   encrypted: false,
+  asked: null as null | SyncStanding,
   answer: null as null | ((command: string, taken: unknown) => unknown),
   done: null as null | (() => void),
   refused: null as null | (() => void),
@@ -72,6 +73,10 @@ function answer(command: string, taken: unknown): unknown {
         h.encrypted = false;
         return { step: 'done', ...outcome('Netzwerkfehler.', 'nothing') };
       });
+    case 'answer_sync_question':
+      h.asked = null;
+      hostTold({ kind: 'sync_status', of: newsOf(status()) });
+      return chosen('Es geht weiter.');
     case 'compact_now':
       h.compactions += 1;
       return outcome('Kompaktiert.');
@@ -87,7 +92,6 @@ vi.mock('../state/dialogStateContext', () => ({
     openAccounts: () => {},
     openSyncConflicts: () => {},
     openSyncSchemaTooOld: () => {},
-    openSyncStaleResume: () => {},
   }),
 }));
 vi.mock('../state/settingsNavContext', () => ({ useSettingsNav: () => null }));
@@ -122,6 +126,7 @@ const enabling = () => presses('Neue Passphrase', 'Verschlüsselung aktivieren')
 describe('switching the encryption', () => {
   beforeEach(() => {
     h.encrypted = false;
+    h.asked = null;
     h.compactions = 0;
     h.answer = answer;
   });
@@ -156,6 +161,51 @@ describe('switching the encryption', () => {
     expect(h.compactions).toBe(1);
     expect(document.querySelector('.sync-panel__error')).toBeNull();
     expect(field.value).toBe('correct horse');
+  });
+
+  it('is not offered before what the sync waits for is answered', async () => {
+    h.asked = askedAbout('plain_text');
+    render(
+      <AnnouncerProvider>
+        <SyncPanel />
+      </AnnouncerProvider>,
+    );
+    await screen.findByRole('heading', { name: 'Die Frage' });
+    await settles();
+    expect(screen.queryByLabelText('Neue Passphrase')).toBeNull();
+    const yes = button('Weiter');
+    act(() => yes.focus());
+    fireEvent.click(yes);
+    await settles();
+    expect(yes.isConnected).toBe(false);
+    expect(document.activeElement?.textContent).toBe('Noch kein Sync-Adapter eingerichtet.');
+    expect(screen.getByLabelText('Neue Passphrase')).toBeTruthy();
+  });
+
+  it('leaves the focus on what the sync waits for where that comes up in its place', async () => {
+    render(
+      <AnnouncerProvider>
+        <SyncPanel />
+      </AnnouncerProvider>,
+    );
+    const field = await screen.findByLabelText('Neue Passphrase');
+    const elsewhere = button('Jetzt kompaktieren');
+    const waits = async (asked: SyncStanding | null) => {
+      h.asked = asked;
+      await act(async () => hostTold({ kind: 'sync_status', of: newsOf(status()) }));
+      await settles();
+    };
+    act(() => field.focus());
+    const asked = askedAbout('plain_text');
+    await waits(asked);
+    expect(field.isConnected).toBe(false);
+    const text = say(asked.question!.text, i18n.t.bind(i18n), 'de');
+    expect(document.activeElement?.textContent).toBe(text);
+
+    await waits(null);
+    act(() => elsewhere.focus());
+    await waits(asked);
+    expect(document.activeElement).toBe(elsewhere);
   });
 
   it('lands on the line that says how it is now', async () => {

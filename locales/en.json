@@ -65,6 +65,7 @@
   "syncStatus": {
     "openSettings": "Open sync settings",
     "openUpdateRequired": "Open update notice",
+    "openQuestion": "Open the question",
     "notifyConflictTitle": "Sync conflict",
     "notifyConflictBody_one": "A sync conflict needs your decision. Open Aperio to resolve it.",
     "notifyConflictBody_other": "{{count}} sync conflicts need your decision. Open Aperio to resolve them."
@@ -73,9 +74,6 @@
     "title": "Update required",
     "actionUpdate": "Update now",
     "actionOffline": "Continue offline"
-  },
-  "syncStaleResume": {
-    "body": "Some changes were compacted on the sync store. The current data state will now be downloaded in full (snapshot from {{time}})."
   },
   "syncAccountsConnect": {
     "title": "Reconnect accounts",

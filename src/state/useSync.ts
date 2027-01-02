@@ -17,8 +17,10 @@ import {
 import { useAnnouncer } from '../a11y/announcerContext';
 import { syncNow } from '../api/client';
 import { nudgeDataReload } from './dataReloadBus';
+import type { DialogMode } from './DialogState';
 import { useDialogState } from './dialogStateContext';
 import { notify } from './notify';
+import { pageBusy } from './pageBusy';
 
 /** How the sync stands; `null` until that is read. */
 export const useSyncStanding = (): SyncStanding | null =>
@@ -93,27 +95,39 @@ export function useSyncNews(): void {
     [t, i18n, announce],
   );
 
-  const { openSyncSchemaTooOld, openSyncStaleResume } = useDialogState();
+  const { openSyncSchemaTooOld, openSyncQuestion } = useDialogState();
   const standing = useSyncStanding();
-  useOpensOnce(standing?.outdated ?? null, openSyncSchemaTooOld);
-  useOpensOnce(standing?.stale_device_since ?? null, openSyncStaleResume);
+  const outdated = standing?.outdated ?? null;
+  const openOutdated = useCallback(() => {
+    if (outdated) openSyncSchemaTooOld(outdated);
+  }, [outdated, openSyncSchemaTooOld]);
+  useOpensOnce(outdated ? 'outdated' : null, 'syncSchemaTooOld', openOutdated);
+  useOpensOnce(standing?.question?.about ?? null, 'syncQuestion', openSyncQuestion);
 }
 
-/** Open a dialog about `what` once, as soon as no other is open: it would take the place
- *  of an editor, and what was typed there. When `what` is over and comes back, it opens
+/** Open the dialog `kind` about `what` once, as soon as no other is open and no field is in
+ *  use: it would take the place of an editor, or save a name that is half typed. When `what`
+ *  is over and comes back, or is something else that its open dialog did not show, it opens
  *  again. */
-function useOpensOnce<T>(what: T | null, open: (what: T) => void): void {
+function useOpensOnce(what: string | null, kind: DialogMode['kind'], open: () => void): void {
   const { mode } = useDialogState();
-  const opened = useRef(false);
+  const opened = useRef<string | null>(null);
+  const isShown = mode.kind === kind;
   const isFree = mode.kind === 'none';
   useEffect(() => {
-    if (what === null) {
-      opened.current = false;
-    } else if (isFree && !opened.current) {
-      opened.current = true;
-      open(what);
+    if (what === null || isShown) {
+      opened.current = what;
+      return;
     }
-  }, [what, isFree, open]);
+    const goOn = () => {
+      if (!isFree || opened.current === what || pageBusy()) return;
+      opened.current = what;
+      open();
+    };
+    goOn();
+    document.addEventListener('focusin', goOn);
+    return () => document.removeEventListener('focusin', goOn);
+  }, [what, isShown, isFree, open]);
 }
 
 /** A round from a button. */

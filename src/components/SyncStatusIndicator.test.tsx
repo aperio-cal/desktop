@@ -3,12 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { SyncStanding } from '@aperio/shared';
 
-import { aStanding, failedWith } from '@aperio/shared/testing/syncStanding';
+import { askedAbout, aStanding, failedWith } from '@aperio/shared/testing/syncStanding';
 
 const h = vi.hoisted(() => ({
   standing: null as unknown,
   openSettings: vi.fn(),
   openSyncConflicts: vi.fn(),
+  openSyncQuestion: vi.fn(),
 }));
 vi.mock('../state/useSync', () => ({
   useSyncNews: () => {},
@@ -18,6 +19,7 @@ vi.mock('../state/dialogStateContext', () => ({
   useDialogState: () => ({
     openSettings: h.openSettings,
     openSyncConflicts: h.openSyncConflicts,
+    openSyncQuestion: h.openSyncQuestion,
   }),
 }));
 
@@ -46,5 +48,7 @@ describe('SyncStatusIndicator', () => {
     });
     pressed(conflict, 'Sync-Status: 2 Konflikte. Konflikte ansehen.');
     expect(h.openSyncConflicts).toHaveBeenCalledTimes(1);
+    pressed(askedAbout('joining'), 'Sync-Status: Wartet auf deine Antwort. Frage öffnen.');
+    expect(h.openSyncQuestion).toHaveBeenCalledTimes(1);
   });
 });
