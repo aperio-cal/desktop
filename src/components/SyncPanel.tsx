@@ -19,10 +19,11 @@ import { useSyncPage, useSyncRound, useSyncStanding } from '../state/useSync';
 import { useSyncActions } from '../state/useSyncActions';
 import { SyncProtocolSection } from './SyncProtocolSection';
 import { SyncDevicesPanel } from './sync/SyncDevicesPanel';
+import { SyncQuestion } from './sync/SyncQuestion';
 import { SyncTargetAccountPicker } from './sync/SyncTargetAccountPicker';
 
 /** What changes the dataset. */
-type Work = 'compact' | 'passphrase' | 'disable' | 'enable' | 'adopt';
+type Work = 'compact' | 'passphrase' | 'disable' | 'enable';
 
 /**
  * Settings → Synchronisation (DESIGN-core-frontends.md §3.39): how the sync stands, which
@@ -47,6 +48,7 @@ export function SyncPanel() {
   const words = (message: Message) => say(message, t, i18n.language);
   const lastFailure = words(status?.failure ?? []);
 
+  const questionHeadingId = useId();
   const stateHeadingId = useId();
   const adapterHeadingId = useId();
   const intervalHeadingId = useId();
@@ -58,14 +60,12 @@ export function SyncPanel() {
   const [oldPassphrase, setOldPassphrase] = useState('');
   const [newPassphrase, setNewPassphrase] = useState('');
   const [firstPassphrase, setFirstPassphrase] = useState('');
-  const [itsPassphrase, setItsPassphrase] = useState('');
 
   // What was typed for a change has gone in with it.
   const typedFor: Partial<Record<Work, ((text: string) => void)[]>> = {
     passphrase: [setOldPassphrase, setNewPassphrase],
     disable: [setOldPassphrase, setNewPassphrase],
     enable: [setFirstPassphrase],
-    adopt: [setItsPassphrase],
   };
 
   // One change of the dataset at a time: each waits for a round that runs, which may take
@@ -128,6 +128,23 @@ export function SyncPanel() {
     await readAgain();
   }, [readAgain]);
 
+  const question = status?.question ?? null;
+  // The section goes with the question, and the button pressed in it; where one comes up, those
+  // of the encryption go. The focus that was in them goes to what is asked, or to the line that
+  // says how it is now.
+  const questionRef = useRef<HTMLParagraphElement>(null);
+  const stateNoteRef = useRef<HTMLParagraphElement>(null);
+  const about = question?.about ?? null;
+  const wasAbout = useRef(about);
+  useEffect(() => {
+    const before = wasAbout.current;
+    wasAbout.current = about;
+    if (before === about) return;
+    if (document.activeElement === document.body) {
+      (questionRef.current ?? stateNoteRef.current)?.focus();
+    }
+  }, [about]);
+
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
   const onDisconnect = async () => {
@@ -161,9 +178,31 @@ export function SyncPanel() {
 
   return (
     <div className="sync-panel">
+      {/* Until it is answered nothing is synced. */}
+      {question && (
+        <section aria-labelledby={questionHeadingId} className="sync-panel__question">
+          <h3 id={questionHeadingId}>{words(question.title)}</h3>
+          <SyncQuestion
+            // A passphrase typed for one is none for the next.
+            key={question.about}
+            question={question}
+            textRef={questionRef}
+            onAnswered={() => void readAgain()}
+          />
+        </section>
+      )}
       <section aria-labelledby={stateHeadingId}>
         <h3 id={stateHeadingId}>{t('dialogs.settings.sync.stateTitle')}</h3>
-        {page && <FocusableNote className="sync-panel__hint">{words(page.state)}</FocusableNote>}
+        {page && (
+          <FocusableNote ref={stateNoteRef} className="sync-panel__hint">
+            {words(page.state)}
+          </FocusableNote>
+        )}
+        {page?.unread && (
+          <FocusableNote className="sync-panel__hint sync-panel__hint--warning">
+            {words(page.unread)}
+          </FocusableNote>
+        )}
         {status?.configured && (
           <>
             <FocusableNote className="sync-panel__hint" ref={encryptionNoteRef}>
@@ -279,31 +318,7 @@ export function SyncPanel() {
         <SyncDevicesPanel at={isKnown ? at : undefined} />
       </section>
 
-      {/* Another device encrypted the dataset. */}
-      {status?.configured &&
-        !status.e2e_enabled &&
-        status.last_error_code === 'encryption_required' && (
-          <section className="sync-panel__remote-e2e-banner">
-            {/* Without what came of it below, which is announced. */}
-            <div role="alert">
-              <h3>{t('dialogs.settings.sync.adoptRemoteE2eTitle')}</h3>
-              <FocusableNote>{t('dialogs.settings.sync.adoptRemoteE2eHint')}</FocusableNote>
-            </div>
-            <Passphrase
-              label={t('dialogs.settings.sync.adoptRemoteE2ePassphraseLabel')}
-              value={itsPassphrase}
-              onChange={setItsPassphrase}
-            />
-            {becameOf('adopt')}
-            <div className="sync-panel__actions">
-              {changing('adopt', 'adoptRemoteE2eAction', 'adoptRemoteE2eRunning', () =>
-                void change('adopt', () => actions.goAlong(itsPassphrase)),
-              )}
-            </div>
-          </section>
-        )}
-
-      {status?.configured && !status.e2e_enabled && (
+      {status?.configured && !question && !status.e2e_enabled && (
         <section aria-labelledby={enableE2eHeadingId}>
           <h3 id={enableE2eHeadingId}>{t('dialogs.settings.sync.enableE2eTitle')}</h3>
           <FocusableNote className="sync-panel__hint">
@@ -327,7 +342,7 @@ export function SyncPanel() {
         </section>
       )}
 
-      {status?.configured && status.e2e_enabled && (
+      {status?.configured && !question && status.e2e_enabled && (
         <section aria-labelledby={passphraseHeadingId}>
           <h3 id={passphraseHeadingId}>
             {t('dialogs.settings.sync.passphraseChangeTitle')}

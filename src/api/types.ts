@@ -28,6 +28,14 @@ export interface CommandError {
     // wrongness discovered mid-round, after the choice was already made.
     | 'encryption_key_mismatch'
     | 'decryption_failed'
+    // Another device switched the encryption off, and this one still encrypts.
+    | 'encryption_off'
+    // Another dataset than the one this device joined lies there.
+    | 'other_dataset'
+    // This device was away for longer than the log goes back.
+    | 'stale_device'
+    // The storage asks to come back later.
+    | 'busy'
     | 'schema_too_old'
     // A sync round is running, so "Sync now" started none.
     | 'already_running'

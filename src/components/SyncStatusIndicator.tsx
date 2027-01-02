@@ -16,12 +16,13 @@ const GLYPHS: Record<SyncTone, string> = {
 
 /**
  * The badge in the status bar that says how the sync stands (DESIGN.md §19.9). Pressed, it
- * leads to what can be done about it: the notice of the update, the conflicts, or the sync
- * settings.
+ * leads to what can be done about it: the notice of the update, what the sync waits for, the
+ * conflicts, or the sync settings.
  */
 export function SyncStatusIndicator() {
   const { t, i18n } = useTranslation();
-  const { openSettings, openSyncConflicts, openSyncSchemaTooOld } = useDialogState();
+  const { openSettings, openSyncConflicts, openSyncQuestion, openSyncSchemaTooOld } =
+    useDialogState();
   useSyncNews();
   const standing = useSyncStanding();
   const tone = standing?.tone ?? 'off';
@@ -30,6 +31,7 @@ export function SyncStatusIndicator() {
   const outdated = standing?.outdated;
   const [leadsTo, open] = (() => {
     if (outdated) return ['syncStatus.openUpdateRequired', () => openSyncSchemaTooOld(outdated)];
+    if (standing?.question) return ['syncStatus.openQuestion', openSyncQuestion];
     if (tone === 'conflict') return ['syncStatus.openConflicts', openSyncConflicts];
     return ['syncStatus.openSettings', () => openSettings('sync')];
   })() as [string, () => void];

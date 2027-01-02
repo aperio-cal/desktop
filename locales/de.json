@@ -65,6 +65,7 @@
   "syncStatus": {
     "openSettings": "Sync-Einstellungen öffnen",
     "openUpdateRequired": "Update-Hinweis öffnen",
+    "openQuestion": "Frage öffnen",
     "notifyConflictTitle": "Sync-Konflikt",
     "notifyConflictBody_one": "Ein Sync-Konflikt erfordert deine Entscheidung. Öffne Aperio, um ihn aufzulösen.",
     "notifyConflictBody_other": "{{count}} Sync-Konflikte erfordern deine Entscheidung. Öffne Aperio, um sie aufzulösen."
@@ -73,9 +74,6 @@
     "title": "Update erforderlich",
     "actionUpdate": "Jetzt aktualisieren",
     "actionOffline": "Offline fortfahren"
-  },
-  "syncStaleResume": {
-    "body": "Einige Änderungen wurden im Sync-Speicher kompaktiert. Der aktuelle Datenstand wird jetzt vollständig heruntergeladen (Snapshot vom {{time}})."
   },
   "syncAccountsConnect": {
     "title": "Konten verbinden",

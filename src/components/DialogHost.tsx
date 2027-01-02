@@ -21,7 +21,7 @@ import { StepWriteDialog } from './StepWriteWait';
 import { SyncAccountsConnectDialog } from './SyncAccountsConnectDialog';
 import { SyncConflictsDialog } from './SyncConflictsDialog';
 import { SyncSchemaTooOldDialog } from './SyncSchemaTooOldDialog';
-import { SyncStaleResumeDialog } from './SyncStaleResumeDialog';
+import { SyncQuestionDialog } from './SyncQuestionDialog';
 import { TaskDialog } from './TaskDialog';
 import { TaskMembersDialog } from './TaskMembersDialog';
 
@@ -215,14 +215,8 @@ export function DialogHost() {
           outdated={mode.outdated}
         />
       );
-    case 'syncStaleResume':
-      return (
-        <SyncStaleResumeDialog
-          isOpen
-          onClose={close}
-          snapshotAt={mode.snapshotAt}
-        />
-      );
+    case 'syncQuestion':
+      return <SyncQuestionDialog isOpen onClose={close} />;
     case 'syncAccountsConnect':
       return (
         <SyncAccountsConnectDialog

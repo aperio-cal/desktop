@@ -5,7 +5,13 @@ import { hostTold, type SyncStanding } from '@aperio/shared';
 
 import type * as Client from '../api/client';
 import { keyed } from '@aperio/shared/testing/removals';
-import { aReport, aStanding, failedWith, newsOf } from '@aperio/shared/testing/syncStanding';
+import {
+  aReport,
+  askedAbout,
+  aStanding,
+  failedWith,
+  newsOf,
+} from '@aperio/shared/testing/syncStanding';
 
 // What "Sync now" says of its round, and what follows from any round.
 
@@ -16,7 +22,7 @@ const h = vi.hoisted(() => ({
   nudge: vi.fn(),
   mode: { kind: 'none' },
   tooOld: vi.fn(),
-  staleResume: vi.fn(),
+  question: vi.fn(),
 }));
 const syncNow = vi.fn<[], Promise<unknown>>();
 
@@ -28,7 +34,7 @@ vi.mock('./dialogStateContext', () => ({
   useDialogState: () => ({
     mode: h.mode,
     openSyncSchemaTooOld: h.tooOld,
-    openSyncStaleResume: h.staleResume,
+    openSyncQuestion: h.question,
   }),
 }));
 vi.mock('../a11y/announcerContext', () => ({ useAnnouncer: () => h.announce }));
@@ -154,5 +160,43 @@ describe('what follows from a round', () => {
     h.mode = { kind: 'none' };
     rerender();
     expect(h.tooOld).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks once what the sync waits for, and again where that is something else', async () => {
+    h.standing = aStanding();
+    renderHook(() => useSyncNews());
+    await tell(askedAbout('snapshot'));
+    // Another round that met the same.
+    await tell(askedAbout('snapshot'), { report: null, urgent: true });
+    expect(h.question).toHaveBeenCalledTimes(1);
+    await tell(askedAbout('joining'));
+    expect(h.question).toHaveBeenCalledTimes(2);
+    await tell(aStanding());
+    await tell(askedAbout('joining'));
+    expect(h.question).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks once a field is left that is in use', async () => {
+    h.standing = aStanding();
+    renderHook(() => useSyncNews());
+    const [field, button] = ['input', 'button'].map((tag) => document.createElement(tag));
+    document.body.append(field, button);
+    field.focus();
+    await tell(askedAbout('snapshot'));
+    expect(h.question).not.toHaveBeenCalled();
+    act(() => button.focus());
+    expect(h.question).toHaveBeenCalledTimes(1);
+    field.remove();
+    button.remove();
+  });
+
+  it('does not ask again what its open dialog showed already', async () => {
+    h.standing = aStanding();
+    h.mode = { kind: 'syncQuestion' };
+    const { rerender } = renderHook(() => useSyncNews());
+    await tell(askedAbout('joining'));
+    h.mode = { kind: 'none' };
+    rerender();
+    expect(h.question).not.toHaveBeenCalled();
   });
 });

@@ -140,7 +140,7 @@ export type DialogMode =
     }
   | { kind: 'syncConflicts' }
   | { kind: 'syncSchemaTooOld'; outdated: Message }
-  | { kind: 'syncStaleResume'; snapshotAt: string }
+  | { kind: 'syncQuestion' }
   | {
       kind: 'syncAccountsConnect';
       accounts: AccountRow[];
@@ -301,10 +301,9 @@ export interface DialogStateValue {
    *  automatically by `useSync` when the backend latches
    *  `schema_too_old`. */
   openSyncSchemaTooOld: (outdated: Message) => void;
-  /** §19.10 stale-device resume dialog. Mounted by `useSync`
-   *  when the backend latches `status.stale_device_since`. The
-   *  user clicks Fortfahren → resume command → latch clears. */
-  openSyncStaleResume: (snapshotAt: string) => void;
+  /** What the sync waits for (`SyncStanding.question`): opened once by `useSyncNews`, and
+   *  from the badge in the status bar. */
+  openSyncQuestion: () => void;
   /** §19.11 step 8 — "Konten verbinden" wizard. Opened by the
    *  first-launch wizard right after the device has joined a
    *  dataset (and by the accounts panel for the
@@ -628,8 +627,8 @@ export function DialogStateProvider({ children }: { children: ReactNode }) {
     (outdated: Message) => push({ kind: 'syncSchemaTooOld', outdated }),
     [push],
   );
-  const openSyncStaleResume = useCallback(
-    (snapshotAt: string) => push({ kind: 'syncStaleResume', snapshotAt }),
+  const openSyncQuestion = useCallback(
+    () => push({ kind: 'syncQuestion' }),
     [push],
   );
   const openSyncAccountsConnect = useCallback(
@@ -813,7 +812,7 @@ export function DialogStateProvider({ children }: { children: ReactNode }) {
       openContactDialog,
       openSyncConflicts,
       openSyncSchemaTooOld,
-      openSyncStaleResume,
+      openSyncQuestion,
       openSyncAccountsConnect,
       openFirstLaunchWizard,
       openNotificationShortcutHint,
@@ -849,7 +848,7 @@ export function DialogStateProvider({ children }: { children: ReactNode }) {
       openContactDialog,
       openSyncConflicts,
       openSyncSchemaTooOld,
-      openSyncStaleResume,
+      openSyncQuestion,
       openSyncAccountsConnect,
       openFirstLaunchWizard,
       openNotificationShortcutHint,
